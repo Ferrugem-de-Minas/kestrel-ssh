@@ -1,0 +1,81 @@
+use base64::{engine::general_purpose::STANDARD as B64, Engine};
+use serde::Serialize;
+use std::sync::Arc;
+use tauri::{ipc::Channel, State};
+
+use super::error::CmdResult;
+use crate::application::{
+    ports::SessionSink,
+    session_service::{OpenSessionRequest, OpenedSession},
+};
+use crate::domain::session::{PtySize, SessionEnded, SessionId};
+use crate::state::AppState;
+
+/// Evento enviado ao terminal pelo canal IPC da sessão.
+/// Os bytes vão em base64 para não quebrar caracteres UTF-8 divididos entre pacotes.
+#[derive(Clone, Serialize)]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum SessionEvent {
+    Data {
+        data: String,
+    },
+    Ended {
+        exit_status: Option<u32>,
+        reason: Option<String>,
+    },
+}
+
+/// Implementação do port `SessionSink` usando um `Channel` do Tauri.
+struct ChannelSink(Channel<SessionEvent>);
+
+impl SessionSink for ChannelSink {
+    fn on_data(&self, bytes: &[u8]) {
+        let _ = self.0.send(SessionEvent::Data {
+            data: B64.encode(bytes),
+        });
+    }
+
+    fn on_end(&self, ended: SessionEnded) {
+        let _ = self.0.send(SessionEvent::Ended {
+            exit_status: ended.exit_status,
+            reason: ended.reason,
+        });
+    }
+}
+
+#[tauri::command]
+pub async fn session_open(
+    state: State<'_, AppState>,
+    request: OpenSessionRequest,
+    on_event: Channel<SessionEvent>,
+) -> CmdResult<OpenedSession> {
+    let sink = Arc::new(ChannelSink(on_event));
+    Ok(state.sessions.open(request, sink).await?)
+}
+
+#[tauri::command]
+pub async fn session_write(
+    state: State<'_, AppState>,
+    session_id: SessionId,
+    data: String,
+) -> CmdResult<()> {
+    Ok(state.sessions.write(&session_id, data.into_bytes()).await?)
+}
+
+#[tauri::command]
+pub async fn session_resize(
+    state: State<'_, AppState>,
+    session_id: SessionId,
+    size: PtySize,
+) -> CmdResult<()> {
+    Ok(state.sessions.resize(&session_id, size).await?)
+}
+
+#[tauri::command]
+pub async fn session_close(state: State<'_, AppState>, session_id: SessionId) -> CmdResult<()> {
+    Ok(state.sessions.close(&session_id).await?)
+}

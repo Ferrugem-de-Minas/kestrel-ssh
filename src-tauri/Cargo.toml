@@ -1,0 +1,29 @@
+[package]
+name = "kestrel"
+version = "0.1.0"
+description = "Kestrel - cliente SSH multiplataforma feito com Tauri"
+edition = "2021"
+rust-version = "1.80"
+
+[lib]
+name = "kestrel_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["sync", "rt-multi-thread", "macros", "fs", "io-util", "time"] }
+russh = "0.66"
+russh-sftp = "4"
+keyring = "4"
+thiserror = "2"
+async-trait = "0.1"
+uuid = { version = "1", features = ["v4", "serde"] }
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+log = "0.4"
