@@ -172,6 +172,19 @@ npm run tauri build
 
 O instalador sai em `src-tauri/target/release/bundle/`. Para só o executável, sem empacotar: `npm run tauri build -- --no-bundle`.
 
+### Versões e atualização automática
+
+Cada push na `main` roda o workflow `.github/workflows/ci.yml`, que testa, compila, assina e
+publica uma versão nova para Linux (`.AppImage` e `.deb`) em
+[Releases](https://github.com/Ferrugem-de-Minas/kestrel-ssh/releases). Mudanças só em documentação não
+geram versão.
+
+O app instalado procura versão nova ao abrir e a cada 5 minutos, baixa em segundo plano e pergunta
+antes de reiniciar. Prefira o **AppImage**: ele se atualiza sem pedir senha. O `.deb` pede a senha
+do computador a cada atualização.
+
+O número da versão é o `<maior>.<menor>` do `tauri.conf.json` mais o número da execução do workflow.
+
 ## Testes
 
 ```bash
