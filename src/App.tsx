@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { errorMessage } from "./api/errors";
 import { DialogHost } from "./components/DialogHost";
+import { Icon } from "./components/Icon";
 import { HostFormHost } from "./features/hosts/HostForm";
 import { HostSidebar } from "./features/hosts/HostSidebar";
 import { SidePanel } from "./features/SidePanel";
@@ -45,6 +46,7 @@ export default function App() {
       <DialogHost />
       {toast && (
         <div className={`toast ${toast.tone}`} role="status">
+          <Icon name={toast.tone === "error" ? "alert" : "check"} size={16} />
           {toast.text}
         </div>
       )}

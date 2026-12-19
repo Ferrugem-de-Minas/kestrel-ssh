@@ -1,7 +1,10 @@
 import { useMemo, useState } from "react";
 import { errorMessage } from "../../api/errors";
 import type { Host } from "../../api/types";
+import { HostAvatar } from "../../components/HostAvatar";
 import { Icon } from "../../components/Icon";
+import { Logo } from "../../components/Logo";
+import { hostAddress } from "../../lib/hostColor";
 import { openHost } from "../../services/connectFlow";
 import { dialogs } from "../../state/dialogsStore";
 import { groupHosts, useHosts } from "../../state/hostsStore";
@@ -18,33 +21,40 @@ export function HostSidebar() {
   return (
     <nav className="sidebar" aria-label="Hosts">
       <div className="brand">
-        <span className="brand-mark" aria-hidden="true">
-          <Icon name="terminal" size={18} />
-        </span>
-        <span>Kestrel</span>
+        <Logo size={26} />
+        <span className="brand-name">Kestrel</span>
+        <button className="icon-btn brand-add" onClick={() => editHost("new")} title="Novo host" aria-label="Novo host">
+          <Icon name="plus" size={16} />
+        </button>
       </div>
 
       <div className="search">
         <Icon name="search" size={14} />
         <input
           id="host-search"
-          placeholder="Buscar hosts"
+          placeholder="Buscar ou conectar"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && groups[0]?.[1][0]) openHost(groups[0][1][0]);
+            if (e.key === "Escape") setFilter("");
           }}
         />
+        <kbd>Ctrl K</kbd>
       </div>
 
-      <button className="primary block" onClick={() => editHost("new")}>
-        <Icon name="plus" /> Novo host
-      </button>
-
       <div className="host-groups">
-        {groups.length === 0 && (
-          <p className="empty">{hosts.length ? "Nenhum host combina com a busca." : "Nenhum host salvo ainda."}</p>
-        )}
+        {groups.length === 0 &&
+          (hosts.length ? (
+            <p className="empty">Nenhum host combina com “{filter}”.</p>
+          ) : (
+            <div className="sidebar-empty">
+              <p>Nenhum host salvo ainda.</p>
+              <button className="primary" onClick={() => editHost("new")}>
+                <Icon name="plus" size={14} /> Novo host
+              </button>
+            </div>
+          ))}
         {groups.map(([group, list]) => {
           const key = group || "__none";
           const isCollapsed = collapsed[key] && !filter;
@@ -83,6 +93,7 @@ function HostRow({ host }: { host: Host }) {
   const notify = useUi((s) => s.notify);
   const remove = useHosts((s) => s.remove);
   const openCount = useTabs((s) => s.tabs.filter((t) => t.hostId === host.id && t.status === "connected").length);
+  const isActive = useTabs((s) => s.tabs.find((t) => t.id === s.activeId)?.hostId === host.id);
 
   const onDelete = async () => {
     const ok = await dialogs.confirm(
@@ -100,18 +111,21 @@ function HostRow({ host }: { host: Host }) {
   };
 
   return (
-    <li className="host-row">
+    <li className={`host-row ${isActive ? "current" : ""}`}>
       <button className="host-main" onClick={() => openHost(host)} title={`Conectar a ${host.label}`}>
-        <span className={`host-avatar ${openCount ? "live" : ""}`}>
-          <Icon name={host.auth.type === "privateKey" ? "key" : "server"} size={14} />
-        </span>
+        <HostAvatar host={host} live={openCount > 0} />
         <span className="host-text">
-          <span className="host-label">{host.label}</span>
-          <span className="host-sub">
-            {host.username}@{host.hostname}
-            {host.port !== 22 ? `:${host.port}` : ""}
+          <span className="host-label">
+            {host.label}
+            {host.auth.type === "privateKey" && (
+              <span className="host-key" title="Entra com chave privada">
+                <Icon name="key" size={11} />
+              </span>
+            )}
           </span>
+          <span className="host-sub">{hostAddress(host)}</span>
         </span>
+        {openCount > 1 && <span className="host-count" title={`${openCount} abas conectadas`}>{openCount}</span>}
       </button>
       <span className="row-actions">
         <button className="icon-btn" onClick={() => editHost(host.id)} aria-label={`Editar ${host.label}`}>
@@ -130,11 +144,8 @@ function SidebarFooter() {
   const toggle = useUi((s) => s.togglePanel);
   return (
     <div className="sidebar-footer">
-      <button className={`ghost ${panel === "snippets" ? "active" : ""}`} onClick={() => toggle("snippets")}>
-        <Icon name="bolt" size={14} /> Snippets
-      </button>
       <button className={`ghost ${panel === "knownHosts" ? "active" : ""}`} onClick={() => toggle("knownHosts")}>
-        <Icon name="shield" size={14} /> Servidores conhecidos
+        <Icon name="shield" size={15} /> Servidores conhecidos
       </button>
     </div>
   );

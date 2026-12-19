@@ -44,6 +44,9 @@ export function KnownHostsPanel() {
       <ul>
         {list.map((k) => (
           <li key={k.pattern + k.key.fingerprint} className="known-host">
+            <span className="kh-icon">
+              <Icon name="shield" size={15} />
+            </span>
             <div>
               <strong>{k.pattern}</strong>
               <span className="kh-alg">{k.key.algorithm}</span>
@@ -54,7 +57,12 @@ export function KnownHostsPanel() {
             </button>
           </li>
         ))}
-        {list.length === 0 && !error && <li className="empty">Nenhum servidor aprovado ainda.</li>}
+        {list.length === 0 && !error && (
+          <li className="panel-empty">
+            <Icon name="shield" size={22} />
+            <p>Nenhum servidor aprovado ainda.</p>
+          </li>
+        )}
       </ul>
     </div>
   );

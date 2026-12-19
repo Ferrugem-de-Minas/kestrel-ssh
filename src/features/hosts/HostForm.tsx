@@ -2,6 +2,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { useMemo, useState } from "react";
 import { errorMessage } from "../../api/errors";
 import type { Host, HostDraft, SecretChange } from "../../api/types";
+import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
 import { useHosts } from "../../state/hostsStore";
 import { useUi } from "../../state/uiStore";
@@ -84,7 +85,8 @@ function HostForm({ host }: { host: Host | null }) {
     <Modal
       title={host ? `Editar ${host.label}` : "Novo host"}
       onClose={close}
-      width={520}
+      width={540}
+      icon="server"
       footer={
         <>
           <button onClick={close}>Cancelar</button>
@@ -143,7 +145,7 @@ function HostForm({ host }: { host: Host | null }) {
               checked={authType === "password"}
               onChange={() => setAuthType("password")}
             />
-            Senha
+            <Icon name="lock" size={14} /> Senha
           </label>
           <label className={authType === "privateKey" ? "on" : ""}>
             <input
@@ -152,7 +154,7 @@ function HostForm({ host }: { host: Host | null }) {
               checked={authType === "privateKey"}
               onChange={() => setAuthType("privateKey")}
             />
-            Chave privada
+            <Icon name="key" size={14} /> Chave privada
           </label>
         </fieldset>
 

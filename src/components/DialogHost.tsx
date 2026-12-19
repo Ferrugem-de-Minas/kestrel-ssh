@@ -22,6 +22,7 @@ function DialogView({ request, answer }: { request: DialogRequest; answer: (v: u
       return (
         <Modal
           title={request.retry ? `Tente de novo: ${what}` : `Digite a ${what}`}
+          icon="lock"
           onClose={cancel}
           footer={
             <>
@@ -58,6 +59,8 @@ function DialogView({ request, answer }: { request: DialogRequest; answer: (v: u
       return (
         <Modal
           title="Servidor novo"
+          icon="shield"
+          width={500}
           onClose={cancel}
           footer={
             <>
@@ -83,6 +86,8 @@ function DialogView({ request, answer }: { request: DialogRequest; answer: (v: u
         <Modal
           title="A chave do servidor mudou"
           tone="danger"
+          icon="alert"
+          width={500}
           onClose={cancel}
           footer={
             <button className="primary" onClick={cancel}>
@@ -137,6 +142,7 @@ function DialogView({ request, answer }: { request: DialogRequest; answer: (v: u
         <Modal
           title={request.title}
           tone={request.danger ? "danger" : "default"}
+          icon={request.danger ? "trash" : undefined}
           onClose={cancel}
           footer={
             <>

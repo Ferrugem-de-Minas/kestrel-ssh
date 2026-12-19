@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { Icon, type IconName } from "./Icon";
 
 interface Props {
   title: string;
@@ -7,9 +8,10 @@ interface Props {
   footer?: ReactNode;
   tone?: "default" | "danger";
   width?: number;
+  icon?: IconName;
 }
 
-export function Modal({ title, onClose, children, footer, tone = "default", width = 440 }: Props) {
+export function Modal({ title, onClose, children, footer, tone = "default", width = 440, icon }: Props) {
   const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -37,9 +39,14 @@ export function Modal({ title, onClose, children, footer, tone = "default", widt
         style={{ width }}
       >
         <header className="modal-header">
+          {icon && (
+            <span className="modal-icon">
+              <Icon name={icon} size={18} />
+            </span>
+          )}
           <h2>{title}</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Fechar">
-            ✕
+            <Icon name="x" size={15} />
           </button>
         </header>
         <div className="modal-body">{children}</div>

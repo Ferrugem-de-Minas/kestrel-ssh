@@ -50,18 +50,26 @@ export function SnippetsPanel() {
                 </button>
               </span>
             </div>
-            <code>{s.command}</code>
+            <code>
+              <span className="prompt-sign">$</span>
+              {s.command}
+            </code>
             <div className="snippet-run">
-              <button disabled={!canRun} onClick={() => run(s, false)} title="Cola no terminal sem apertar Enter">
+              <button className="small" disabled={!canRun} onClick={() => run(s, false)} title="Cola no terminal sem apertar Enter">
                 Colar
               </button>
-              <button className="primary" disabled={!canRun} onClick={() => run(s, true)}>
+              <button className="primary small" disabled={!canRun} onClick={() => run(s, true)}>
                 <Icon name="play" size={12} /> Executar
               </button>
             </div>
           </li>
         ))}
-        {snippets.length === 0 && !editing && <li className="empty">Guarde comandos que você usa sempre.</li>}
+        {snippets.length === 0 && !editing && (
+          <li className="panel-empty">
+            <Icon name="bolt" size={22} />
+            <p>Guarde comandos que você usa sempre e rode com um clique.</p>
+          </li>
+        )}
       </ul>
     </div>
   );
