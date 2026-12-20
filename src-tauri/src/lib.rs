@@ -12,6 +12,7 @@ pub mod commands;
 pub mod domain;
 pub mod i18n;
 pub mod infrastructure;
+pub mod mcp;
 pub mod state;
 pub mod updater;
 
@@ -41,6 +42,8 @@ pub fn run() {
             let secrets = Arc::new(KeyringSecretStore::new(state::KEYCHAIN_SERVICE));
             app.manage(pending);
             app.manage(state::AppState::build(&data_dir, secrets, prompter)?);
+            app.manage(mcp::McpState::default());
+            mcp::start(app.handle());
             updater::start(app.handle());
             Ok(())
         })
@@ -70,6 +73,7 @@ pub fn run() {
             sessions::session_send_password,
             sessions::session_detect_os,
             sessions::session_history,
+            sessions::session_exec,
             sessions::serial_ports,
             files::fs_home,
             files::fs_list,
@@ -105,11 +109,16 @@ pub fn run() {
             known_hosts::known_hosts_list,
             known_hosts::known_host_forget,
             known_hosts::known_hosts_import,
+            mcp::mcp_command,
+            mcp::mcp_attention,
+            mcp::mcp_ready,
+            mcp::mcp_reply,
         ])
         .build(tauri::generate_context!())
         .expect("erro ao iniciar o Kestrel")
         .run(|app, event| {
             if let tauri::RunEvent::Exit = event {
+                mcp::stop();
                 updater::install_on_exit(app);
             }
         });

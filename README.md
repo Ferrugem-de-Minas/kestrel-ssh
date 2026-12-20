@@ -42,6 +42,32 @@ The interface follows the system language: Portuguese or English.
 
 ![Tunnels](docs/en/tunnels.png)
 
+## Using it from the terminal (MCP)
+
+While it is open, Kestrel handles requests from [Claude Code](https://claude.com/claude-code) in the terminal. Register it once:
+
+```bash
+claude mcp add --scope user kestrel -- kestrel mcp
+```
+
+With the AppImage, replace the second `kestrel` with the path to the file; the **Claude** button shows the ready-made
+command. Then just ask: "see which of the production hosts are low on disk and open a terminal on the worst one".
+
+- When the app is closed, the tools say that it needs to be opened.
+- It covers the whole app: hosts, groups, keys, identities, snippets, workspaces, terminals, remote files, tunnels,
+  known hosts, logs, backup and preferences.
+- **Waits for your confirmation in the Kestrel window:** running commands, typing in a terminal, changing or deleting
+  remote files, starting and stopping tunnels, and deleting. It shows the exact command and the host.
+- **You type passwords in the app window**, never in the conversation.
+- The **Claude** button shows what was done, with **Undo** for the whole request. What you changed afterwards stays
+  as you left it. The history disappears when the app closes.
+- Claude receives what it asks for. Passwords, tokens and keys are first replaced by `‹hidden›`, based on the field
+  name or the format of the value; a secret in an ordinary place, such as a log or a file, may get through.
+- Communication goes through a local socket (`$XDG_RUNTIME_DIR/kestrel.sock`) that only your user can access. It
+  doesn't open a network port.
+
+The tool names and their replies to Claude are always in English. The code is in `src-tauri/src/mcp.rs` and `src/mcp/`; the tools are described in `tools.json`.
+
 ## Stack and why
 
 | Part | Choice | Reason |

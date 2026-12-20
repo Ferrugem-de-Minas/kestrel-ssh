@@ -4,6 +4,7 @@ import { Icon, type IconName } from "../../components/Icon";
 import { Logo } from "../../components/Logo";
 import { openMenu, openMenuBelow, type MenuItem } from "../../components/Menu";
 import { hostColor } from "../../lib/hostColor";
+import { McpButton } from "../../mcp/McpPanel";
 import { closeTab, duplicatePane, openLocal } from "../../services/connectFlow";
 import { dialogs } from "../../state/dialogsStore";
 import { useHosts } from "../../state/hostsStore";
@@ -73,6 +74,7 @@ export function TopBar() {
           <Icon name="plus" size={15} />
         </button>
       </div>
+      <McpButton className="palette-button" />
       <button className="palette-button" onClick={() => openPalette(true)} title={tr("Paleta de comandos (Ctrl Shift P)", "Command palette (Ctrl Shift P)")}>
         <Icon name="search" size={14} />
         <span>{tr("Buscar", "Search")}</span>

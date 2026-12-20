@@ -166,7 +166,7 @@ pub struct ShellOptions {
     pub agent_forwarding: bool,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize)]
 pub struct ExecOutput {
     pub stdout: String,
     pub stderr: String,
@@ -183,7 +183,12 @@ pub trait SshConnection: Send + Sync {
     ) -> AppResult<Arc<dyn ShellChannel>>;
     async fn open_sftp(&self) -> AppResult<Arc<dyn FileSystem>>;
     /// Roda um comando sem terminal e devolve a saída.
-    async fn exec(&self, command: &str) -> AppResult<ExecOutput>;
+    async fn exec(&self, command: &str) -> AppResult<ExecOutput> {
+        self.exec_for(command, std::time::Duration::from_secs(15))
+            .await
+    }
+    /// Como `exec`, com o prazo escolhido por quem chama.
+    async fn exec_for(&self, command: &str, limit: std::time::Duration) -> AppResult<ExecOutput>;
     /// Começa a encaminhar portas; para quando o `Forward` é descartado.
     async fn forward(&self, tunnel: &Tunnel) -> AppResult<Box<dyn Forward>>;
     fn is_closed(&self) -> bool;

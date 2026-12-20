@@ -42,6 +42,32 @@ A interface segue o idioma do sistema: português ou inglês.
 
 ![Túneis](docs/tuneis.png)
 
+## Uso pelo terminal (MCP)
+
+Enquanto está aberto, o Kestrel atende pedidos do [Claude Code](https://claude.com/claude-code) do terminal. Cadastre uma vez:
+
+```bash
+claude mcp add --scope user kestrel -- kestrel mcp
+```
+
+No AppImage, troque o segundo `kestrel` pelo caminho do arquivo; o botão **Claude** mostra o comando pronto. Depois é
+só pedir: "veja quais hosts de produção estão com pouco disco e abra um terminal no pior".
+
+- Com o app fechado, as ferramentas avisam que é preciso abrir.
+- Cobre o app inteiro: hosts, grupos, chaves, identidades, snippets, workspaces, terminais, arquivos remotos,
+  túneis, hosts conhecidos, logs, backup e preferências.
+- **Espera a sua confirmação na janela do Kestrel:** rodar comandos, digitar num terminal, mudar ou apagar
+  arquivos remotos, ligar e desligar túneis e excluir. Ela mostra o comando exato e o host.
+- **Senhas são digitadas na janela do app**, nunca na conversa.
+- O botão **Claude** mostra o que foi feito, com **Desfazer** para o pedido inteiro. O que você mudou depois fica
+  como você deixou. O histórico some quando o app fecha.
+- O Claude recebe o que pedir. Senhas, tokens e chaves viram `‹hidden›` antes, pelo nome do campo ou pelo formato
+  do valor; um segredo num lugar comum, como um log ou um arquivo, pode passar.
+- A comunicação passa por um soquete local (`$XDG_RUNTIME_DIR/kestrel.sock`) que só o seu usuário acessa. Não abre
+  porta de rede.
+
+Os nomes das ferramentas e as respostas para o Claude são sempre em inglês. O código está em `src-tauri/src/mcp.rs` e `src/mcp/`; as ferramentas estão descritas em `tools.json`.
+
 ## Stack e por quê
 
 | Parte | Escolha | Motivo |

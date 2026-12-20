@@ -19,6 +19,7 @@ import { SnippetsPage } from "./features/snippets/SnippetsPage";
 import { TerminalView } from "./features/terminal/TerminalView";
 import { TunnelsPage } from "./features/tunnels/TunnelsPage";
 import { WorkspacesPage } from "./features/workspaces/WorkspacesPage";
+import { McpHost } from "./mcp/McpHost";
 import { listenAuthPrompts } from "./services/connectFlow";
 import { useHosts } from "./state/hostsStore";
 import { useUi, type VaultPage } from "./state/uiStore";
@@ -81,6 +82,7 @@ export default function App() {
       <CommandPalette />
       <DialogHost />
       <MenuHost />
+      <McpHost />
       <Toasts />
     </div>
   );

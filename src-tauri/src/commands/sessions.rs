@@ -5,7 +5,7 @@ use tauri::{ipc::Channel, State};
 
 use super::error::CmdResult;
 use crate::application::{
-    ports::{SessionSink, TerminalLauncher},
+    ports::{ExecOutput, SessionSink, TerminalLauncher},
     session_service::{OpenSessionRequest, OpenedSession},
 };
 use crate::domain::session::{PtySize, SessionEnded, SessionId};
@@ -103,6 +103,18 @@ pub async fn session_history(
     session_id: SessionId,
 ) -> CmdResult<Vec<String>> {
     Ok(state.sessions.shell_history(&session_id).await?)
+}
+
+/// Usado pelo MCP: o comando roda sem terminal, e a saída volta inteira.
+#[tauri::command]
+pub async fn session_exec(
+    state: State<'_, AppState>,
+    session_id: SessionId,
+    command: String,
+    seconds: u64,
+) -> CmdResult<ExecOutput> {
+    let limit = std::time::Duration::from_secs(seconds);
+    Ok(state.sessions.exec(&session_id, &command, limit).await?)
 }
 
 #[tauri::command]

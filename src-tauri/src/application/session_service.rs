@@ -12,7 +12,10 @@ use tokio::{runtime::Handle, sync::Mutex as AsyncMutex};
 use super::{
     connection_service::{expand_home, ConnectAnswers, Connected},
     log_service::NewLog,
-    ports::{FileSystem, SessionSink, ShellChannel, ShellOptions, SshConnection, TerminalLauncher},
+    ports::{
+        ExecOutput, FileSystem, SessionSink, ShellChannel, ShellOptions, SshConnection,
+        TerminalLauncher,
+    },
     ConnectionService, HostService, LogService, SnippetService,
 };
 use crate::domain::{
@@ -326,6 +329,22 @@ impl SessionService {
             let _ = self.hosts.touch(&host.id, os.clone());
         }
         Ok(os)
+    }
+
+    /// Roda um comando na conexão da sessão, fora do terminal, e devolve a saída.
+    pub async fn exec(
+        &self,
+        id: &SessionId,
+        command: &str,
+        limit: std::time::Duration,
+    ) -> AppResult<ExecOutput> {
+        let Some(conn) = self.session(id)?.connection.clone() else {
+            return Err(AppError::validation(crate::i18n::tr(
+                "Esta sessão não é SSH",
+                "This session is not SSH",
+            )));
+        };
+        conn.exec_for(command, limit).await
     }
 
     /// Últimos comandos do histórico do shell remoto, para o autocompletar.

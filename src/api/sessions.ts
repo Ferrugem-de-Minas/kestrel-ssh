@@ -16,6 +16,9 @@ export const sessionsApi = {
   sendSavedPassword: (sessionId: string) => call<boolean>("session_send_password", { sessionId }),
   detectOs: (sessionId: string) => call<string | null>("session_detect_os", { sessionId }),
   shellHistory: (sessionId: string) => call<string[]>("session_history", { sessionId }),
+  /** Roda um comando na conexão da sessão, fora do terminal. */
+  exec: (sessionId: string, command: string, seconds: number) =>
+    call<{ stdout: string; stderr: string; status: number | null }>("session_exec", { sessionId, command, seconds }),
   serialPorts: () => call<string[]>("serial_ports"),
   answerPrompt: (id: string, answers: string[] | null) => call<void>("auth_prompt_answer", { id, answers }),
 };

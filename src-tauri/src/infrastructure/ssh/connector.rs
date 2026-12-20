@@ -31,7 +31,6 @@ use crate::domain::{
 };
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
-const EXEC_TIMEOUT: Duration = Duration::from_secs(15);
 const EXEC_MAX_OUTPUT: usize = 1024 * 1024;
 
 pub type SshHandle = client::Handle<ClientHandler>;
@@ -409,7 +408,7 @@ impl SshConnection for RusshConnection {
         Ok(Arc::new(RusshSftp::start(channel).await?))
     }
 
-    async fn exec(&self, command: &str) -> AppResult<ExecOutput> {
+    async fn exec_for(&self, command: &str, limit: Duration) -> AppResult<ExecOutput> {
         let run = async {
             let mut channel = self.handle.channel_open_session().await?;
             channel.exec(true, command).await?;
@@ -431,7 +430,7 @@ impl SshConnection for RusshConnection {
                 status,
             })
         };
-        tokio::time::timeout(EXEC_TIMEOUT, run)
+        tokio::time::timeout(limit, run)
             .await
             .map_err(|_| {
                 AppError::ssh(crate::i18n::tr(

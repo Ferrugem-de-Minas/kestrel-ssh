@@ -1,0 +1,2244 @@
+[
+  {
+    "name": "list_hosts",
+    "description": "Lists the saved hosts, by group, with address, protocol, tags and last connection. Also lists the groups and their defaults.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "search": {
+          "type": "string",
+          "description": "Filter by name, address, user, tag or group."
+        },
+        "group": {
+          "type": "string",
+          "description": "Only this group and its subgroups."
+        },
+        "tag": {
+          "type": "string",
+          "description": "Only hosts with this tag."
+        },
+        "favorites": {
+          "type": "boolean",
+          "description": "Only favorites."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "view_host",
+    "description": "Shows all the settings of a host and what it inherits from the group. The password is never shown, only whether there is one.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "host": {
+          "type": "string",
+          "description": "Id or label of the host."
+        }
+      },
+      "required": [
+        "host"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_host",
+    "description": "Creates a host.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "Name of the host."
+        },
+        "address": {
+          "type": "string",
+          "description": "Host name or IP."
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "SSH port (22 by default)."
+        },
+        "username": {
+          "type": "string"
+        },
+        "group": {
+          "type": "string",
+          "description": "Path of the group, such as \"Production/Web\"; empty for none. It is created if needed."
+        },
+        "protocol": {
+          "type": "string",
+          "enum": [
+            "ssh",
+            "mosh",
+            "telnet"
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Replaces the list."
+        },
+        "jump_hosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ids or labels of the hosts to go through, in order. Replaces the list."
+        },
+        "remove_proxy": {
+          "type": "boolean",
+          "description": "Stop using the proxy."
+        },
+        "agent_forwarding": {
+          "type": "boolean"
+        },
+        "startup_snippet": {
+          "type": "string",
+          "description": "Id or name of the snippet to run on connecting; empty for none."
+        },
+        "theme": {
+          "type": "string",
+          "description": "Terminal theme of this host (see view_settings); empty to use the default."
+        },
+        "color": {
+          "type": "string",
+          "description": "Hexadecimal color, such as \"#e5484d\"; empty for automatic."
+        },
+        "notes": {
+          "type": "string"
+        },
+        "favorite": {
+          "type": "boolean"
+        },
+        "type_password": {
+          "type": "boolean",
+          "description": "The user types the password (or key passphrase) in the Kestrel window, and it is saved in the system keychain."
+        },
+        "type_proxy_password": {
+          "type": "boolean",
+          "description": "The user types the proxy password in the Kestrel window."
+        },
+        "forget_password": {
+          "type": "boolean",
+          "description": "Delete the saved password."
+        },
+        "auth": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "password",
+                "private_key",
+                "stored_key",
+                "identity",
+                "agent",
+                "interactive",
+                "inherit"
+              ],
+              "description": "private_key uses a key file, stored_key a key saved in Kestrel, interactive asks when connecting, inherit uses the group."
+            },
+            "key_path": {
+              "type": "string",
+              "description": "Absolute path (or ~/) of the key file, for private_key."
+            },
+            "key": {
+              "type": "string",
+              "description": "Id or label of the saved key, for stored_key."
+            },
+            "identity": {
+              "type": "string",
+              "description": "Id or label of the identity, for identity."
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false,
+          "description": "How to log in."
+        },
+        "proxy": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "socks5",
+                "http"
+              ]
+            },
+            "host": {
+              "type": "string"
+            },
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            "username": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "host",
+            "port"
+          ],
+          "additionalProperties": false,
+          "description": "Proxy to reach the server."
+        },
+        "env": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Environment variables sent to the server. Replaces the list."
+        }
+      },
+      "required": [
+        "label",
+        "address"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "edit_host",
+    "description": "Edits a host. Only the given fields change.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "host": {
+          "type": "string",
+          "description": "Id or label of the host."
+        },
+        "label": {
+          "type": "string",
+          "description": "New name."
+        },
+        "address": {
+          "type": "string",
+          "description": "Host name or IP."
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "SSH port (22 by default)."
+        },
+        "username": {
+          "type": "string"
+        },
+        "group": {
+          "type": "string",
+          "description": "Path of the group, such as \"Production/Web\"; empty for none. It is created if needed."
+        },
+        "protocol": {
+          "type": "string",
+          "enum": [
+            "ssh",
+            "mosh",
+            "telnet"
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Replaces the list."
+        },
+        "jump_hosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ids or labels of the hosts to go through, in order. Replaces the list."
+        },
+        "remove_proxy": {
+          "type": "boolean",
+          "description": "Stop using the proxy."
+        },
+        "agent_forwarding": {
+          "type": "boolean"
+        },
+        "startup_snippet": {
+          "type": "string",
+          "description": "Id or name of the snippet to run on connecting; empty for none."
+        },
+        "theme": {
+          "type": "string",
+          "description": "Terminal theme of this host (see view_settings); empty to use the default."
+        },
+        "color": {
+          "type": "string",
+          "description": "Hexadecimal color, such as \"#e5484d\"; empty for automatic."
+        },
+        "notes": {
+          "type": "string"
+        },
+        "favorite": {
+          "type": "boolean"
+        },
+        "type_password": {
+          "type": "boolean",
+          "description": "The user types the password (or key passphrase) in the Kestrel window, and it is saved in the system keychain."
+        },
+        "type_proxy_password": {
+          "type": "boolean",
+          "description": "The user types the proxy password in the Kestrel window."
+        },
+        "forget_password": {
+          "type": "boolean",
+          "description": "Delete the saved password."
+        },
+        "auth": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "password",
+                "private_key",
+                "stored_key",
+                "identity",
+                "agent",
+                "interactive",
+                "inherit"
+              ],
+              "description": "private_key uses a key file, stored_key a key saved in Kestrel, interactive asks when connecting, inherit uses the group."
+            },
+            "key_path": {
+              "type": "string",
+              "description": "Absolute path (or ~/) of the key file, for private_key."
+            },
+            "key": {
+              "type": "string",
+              "description": "Id or label of the saved key, for stored_key."
+            },
+            "identity": {
+              "type": "string",
+              "description": "Id or label of the identity, for identity."
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false,
+          "description": "How to log in."
+        },
+        "proxy": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "socks5",
+                "http"
+              ]
+            },
+            "host": {
+              "type": "string"
+            },
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            "username": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "host",
+            "port"
+          ],
+          "additionalProperties": false,
+          "description": "Proxy to reach the server."
+        },
+        "env": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Environment variables sent to the server. Replaces the list."
+        }
+      },
+      "required": [
+        "host"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "duplicate_host",
+    "description": "Copies a host, without the saved password.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "host": {
+          "type": "string",
+          "description": "Id or label of the host."
+        },
+        "label": {
+          "type": "string",
+          "description": "Name of the copy."
+        }
+      },
+      "required": [
+        "host"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "delete_hosts",
+    "description": "Deletes hosts and their saved passwords. The user confirms in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "hosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "description": "Ids or labels."
+        }
+      },
+      "required": [
+        "hosts"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "save_group",
+    "description": "Creates or edits a group: the values that its hosts use when they do not define their own. Only the given fields change.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Path, such as \"Production/Web\"."
+        },
+        "new_path": {
+          "type": "string",
+          "description": "Rename or move the group, with its hosts and subgroups."
+        },
+        "username": {
+          "type": "string",
+          "description": "Default user; empty for none."
+        },
+        "jump_hosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ids or labels of the default jump hosts."
+        },
+        "startup_snippet": {
+          "type": "string",
+          "description": "Id or name; empty for none."
+        },
+        "theme": {
+          "type": "string",
+          "description": "Terminal theme; empty for none."
+        },
+        "auth": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "password",
+                "private_key",
+                "stored_key",
+                "identity",
+                "agent",
+                "interactive",
+                "inherit"
+              ],
+              "description": "private_key uses a key file, stored_key a key saved in Kestrel, interactive asks when connecting, inherit uses the group."
+            },
+            "key_path": {
+              "type": "string",
+              "description": "Absolute path (or ~/) of the key file, for private_key."
+            },
+            "key": {
+              "type": "string",
+              "description": "Id or label of the saved key, for stored_key."
+            },
+            "identity": {
+              "type": "string",
+              "description": "Id or label of the identity, for identity."
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false,
+          "description": "How to log in."
+        },
+        "env": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Environment variables sent to the server. Replaces the list."
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "delete_group",
+    "description": "Deletes a group. Its hosts and subgroups move up one level. The user confirms in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "import_hosts",
+    "description": "Imports hosts from another program. Without \"choose\", it only shows what the file has.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "enum": [
+            "ssh_config",
+            "csv",
+            "putty",
+            "mobaxterm"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "description": "Absolute path of the file (~/.ssh/config by default for ssh_config)."
+        },
+        "choose": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Labels of the hosts to import, or [\"all\"] for all the ones that do not exist yet."
+        }
+      },
+      "required": [
+        "format"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "list_terminals",
+    "description": "Lists the open tabs and the terminals (panes) of each one, with their state.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "open_terminal",
+    "description": "Opens terminals in a new tab and waits for the connection: saved hosts (several are placed side by side), an address, a serial port or a terminal of this computer. Missing passwords, server keys and verification codes are answered by the user in the Kestrel window. With a command or a new address, the user confirms first.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "hosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20,
+          "description": "Ids or labels of saved hosts."
+        },
+        "address": {
+          "type": "string",
+          "description": "Quick connection: user@host or user@host:port, without saving the host."
+        },
+        "local": {
+          "type": "boolean",
+          "description": "A terminal of this computer."
+        },
+        "serial_port": {
+          "type": "string",
+          "description": "Path of the serial port, such as /dev/ttyUSB0."
+        },
+        "baud_rate": {
+          "type": "integer",
+          "minimum": 50,
+          "maximum": 4000000,
+          "description": "Speed of the serial port (115200 by default)."
+        },
+        "command": {
+          "type": "string",
+          "description": "Command to run as soon as it connects."
+        },
+        "tab": {
+          "type": "string",
+          "description": "Id of an open tab to add the terminals to, instead of a new tab."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "read_terminal",
+    "description": "Reads the latest lines of a terminal, as they are on the screen.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "terminal": {
+          "type": "string",
+          "description": "Id of the terminal (pane_…); the active one by default."
+        },
+        "lines": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5000,
+          "description": "How many lines (60 by default)."
+        },
+        "search": {
+          "type": "string",
+          "description": "Only lines with this text."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "type_in_terminal",
+    "description": "Types text in an open terminal and returns what appeared afterwards. The user confirms in the Kestrel window. For the output of a command, prefer run_command.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "terminal": {
+          "type": "string",
+          "description": "Id of the terminal; the active one by default."
+        },
+        "text": {
+          "type": "string",
+          "description": "What to type."
+        },
+        "enter": {
+          "type": "boolean",
+          "description": "Press Enter at the end (true by default when there is text)."
+        },
+        "key": {
+          "type": "string",
+          "enum": [
+            "enter",
+            "tab",
+            "escape",
+            "up",
+            "down",
+            "left",
+            "right",
+            "ctrl-c",
+            "ctrl-d",
+            "ctrl-z",
+            "ctrl-l"
+          ],
+          "description": "A key to press, after the text."
+        },
+        "wait_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 120,
+          "description": "Longest time to wait for the output to stop (10 by default)."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "type_saved_password",
+    "description": "Types the saved password of the host in its terminal and presses Enter, for a sudo prompt for example. The password is not shown. The user confirms in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "terminal": {
+          "type": "string",
+          "description": "Id of the terminal; the active one by default."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "reconnect_terminal",
+    "description": "Connects a closed terminal again.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "terminal": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "terminal"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "close_terminals",
+    "description": "Closes terminals or whole tabs. The user confirms in the Kestrel window when something is still connected.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "terminals": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ids of the terminals."
+        },
+        "tabs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ids of the tabs."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "arrange_tabs",
+    "description": "Organizes the open tabs: name, layout, broadcast, order, merging and splitting.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tab": {
+          "type": "string",
+          "description": "Id of the tab."
+        },
+        "name": {
+          "type": "string",
+          "description": "New name; empty to use the terminal's."
+        },
+        "layout": {
+          "type": "string",
+          "enum": [
+            "grid",
+            "columns",
+            "rows",
+            "focus"
+          ]
+        },
+        "broadcast": {
+          "type": "boolean",
+          "description": "What is typed in one terminal of the tab goes to all of them. Turning it on waits for the user to confirm."
+        },
+        "position": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "New position of the tab."
+        },
+        "merge_into": {
+          "type": "string",
+          "description": "Id of the tab that receives its terminals."
+        },
+        "detach_terminal": {
+          "type": "string",
+          "description": "Id of a terminal to move to its own tab."
+        },
+        "duplicate_terminal": {
+          "type": "string",
+          "description": "Id of a terminal to open another one like it next to it."
+        },
+        "focus": {
+          "type": "boolean",
+          "description": "Show the tab in the window."
+        }
+      },
+      "required": [
+        "tab"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "run_command",
+    "description": "Runs a command over SSH on one or more saved hosts and returns output, errors and exit code of each one, without opening a terminal. The user sees the command and confirms in the Kestrel window. The command has no terminal: it cannot ask anything.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "hosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "maxItems": 20,
+          "description": "Ids or labels."
+        },
+        "command": {
+          "type": "string"
+        },
+        "timeout_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1500,
+          "description": "(60 by default)."
+        }
+      },
+      "required": [
+        "hosts",
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "list_serial_ports",
+    "description": "Lists the serial ports of this computer.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "view_command_history",
+    "description": "Shows the commands already typed in the terminals, newest first.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "host": {
+          "type": "string",
+          "description": "Id or label of the host."
+        },
+        "search": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "(100 by default)."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "clear_command_history",
+    "description": "Clears the command history. The user confirms in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "list_files",
+    "description": "Lists a folder of a host (SFTP) or of this computer.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "host": {
+          "type": "string",
+          "description": "Id or label of the host. Leave it out for this computer."
+        },
+        "path": {
+          "type": "string",
+          "description": "Absolute path; the home folder by default."
+        },
+        "hidden": {
+          "type": "boolean",
+          "description": "Include hidden files (false by default)."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "read_file",
+    "description": "Reads a text file of a host or of this computer. Values that look like secrets are hidden.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "host": {
+          "type": "string",
+          "description": "Id or label of the host. Leave it out for this computer."
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "write_file",
+    "description": "Creates or replaces a text file on a host or on this computer. The user confirms in the Kestrel window. Do not write back a file that came with \"‹hidden›\".",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "host": {
+          "type": "string",
+          "description": "Id or label of the host. Leave it out for this computer."
+        },
+        "path": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string",
+          "description": "The whole content."
+        }
+      },
+      "required": [
+        "path",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "make_folder",
+    "description": "Creates a folder.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "host": {
+          "type": "string",
+          "description": "Id or label of the host. Leave it out for this computer."
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "rename_file",
+    "description": "Renames or moves a file or folder inside the same host.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "host": {
+          "type": "string",
+          "description": "Id or label of the host. Leave it out for this computer."
+        },
+        "path": {
+          "type": "string"
+        },
+        "new_path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "new_path"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "set_permissions",
+    "description": "Changes the permissions of a file or folder. The user confirms in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "host": {
+          "type": "string",
+          "description": "Id or label of the host. Leave it out for this computer."
+        },
+        "path": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string",
+          "description": "Octal, such as \"640\"."
+        }
+      },
+      "required": [
+        "path",
+        "mode"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "delete_files",
+    "description": "Deletes files and folders, with everything inside. It cannot be undone. The user confirms in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "host": {
+          "type": "string",
+          "description": "Id or label of the host. Leave it out for this computer."
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "paths"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "copy_files",
+    "description": "Copies files and folders between this computer and hosts, or between two hosts, and waits for it to finish. The user confirms in the Kestrel window, which shows what will be replaced.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from_host": {
+          "type": "string",
+          "description": "Id or label; leave it out for this computer."
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "maxItems": 200,
+          "description": "Absolute paths at the origin."
+        },
+        "to_host": {
+          "type": "string",
+          "description": "Id or label; leave it out for this computer."
+        },
+        "to_folder": {
+          "type": "string",
+          "description": "Absolute path of the destination folder."
+        }
+      },
+      "required": [
+        "paths",
+        "to_folder"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "list_transfers",
+    "description": "Lists the copies in progress and the latest ones.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "cancel_transfer",
+    "description": "Cancels a copy in progress, or clears the finished ones from the list.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "transfer": {
+          "type": "string",
+          "description": "Id of the copy; leave it out to clear the finished ones."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "list_keys",
+    "description": "Lists the SSH keys and identities saved in Kestrel, with the public keys. Private keys and passwords are never shown.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "generate_key",
+    "description": "Creates an SSH key in Kestrel.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "ed25519",
+            "ecdsaP256",
+            "ecdsaP384",
+            "ecdsaP521",
+            "rsa2048",
+            "rsa4096"
+          ],
+          "description": "(ed25519 by default)."
+        },
+        "type_passphrase": {
+          "type": "boolean",
+          "description": "The user types a passphrase for the key in the Kestrel window."
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "import_key",
+    "description": "Brings a private key file into Kestrel. If it has a passphrase, the user types it in the window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string",
+          "description": "Absolute path of the private key file."
+        },
+        "has_passphrase": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "label",
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "edit_key",
+    "description": "Renames a key or changes its certificate.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "Id or label."
+        },
+        "label": {
+          "type": "string",
+          "description": "New name."
+        },
+        "certificate": {
+          "type": "string",
+          "description": "OpenSSH certificate; empty to remove it."
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "delete_key",
+    "description": "Deletes a key from Kestrel. It cannot be undone. The user confirms in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "Id or label."
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "save_key_to_disk",
+    "description": "Saves the private key to a file that only the user can read. The user confirms in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "Id or label."
+        },
+        "path": {
+          "type": "string",
+          "description": "Absolute path of the new file."
+        }
+      },
+      "required": [
+        "key",
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "install_key",
+    "description": "Puts the public key in the authorized_keys of a host. The user confirms in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "Id or label."
+        },
+        "host": {
+          "type": "string",
+          "description": "Id or label of the host."
+        }
+      },
+      "required": [
+        "key",
+        "host"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "save_identity",
+    "description": "Creates or edits an identity: a user with a key or a password that several hosts share.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "identity": {
+          "type": "string",
+          "description": "Id or label of the identity to edit; leave it out to create."
+        },
+        "label": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string",
+          "description": "Id or label of the saved key; empty for none."
+        },
+        "type_password": {
+          "type": "boolean",
+          "description": "The user types the password in the Kestrel window."
+        },
+        "forget_password": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "delete_identity",
+    "description": "Deletes an identity and its saved password. The user confirms in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "identity": {
+          "type": "string",
+          "description": "Id or label."
+        }
+      },
+      "required": [
+        "identity"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "list_tunnels",
+    "description": "Lists the port-forwarding tunnels and their state.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "save_tunnel",
+    "description": "Creates or edits a tunnel. Only the given fields change.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tunnel": {
+          "type": "string",
+          "description": "Id or label of the tunnel to edit; leave it out to create."
+        },
+        "label": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "local",
+            "remote",
+            "dynamic"
+          ],
+          "description": "local brings a port of the server here, remote takes a port of this computer there, dynamic is a SOCKS proxy."
+        },
+        "host": {
+          "type": "string",
+          "description": "Id or label of the SSH host."
+        },
+        "bind_address": {
+          "type": "string",
+          "description": "Where it listens (127.0.0.1 by default)."
+        },
+        "bind_port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "target_host": {
+          "type": "string",
+          "description": "Not used in dynamic."
+        },
+        "target_port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "Not used in dynamic."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "delete_tunnel",
+    "description": "Stops and deletes a tunnel. The user confirms in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tunnel": {
+          "type": "string",
+          "description": "Id or label."
+        }
+      },
+      "required": [
+        "tunnel"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "start_tunnel",
+    "description": "Starts a tunnel. The user confirms in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tunnel": {
+          "type": "string",
+          "description": "Id or label."
+        }
+      },
+      "required": [
+        "tunnel"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "stop_tunnel",
+    "description": "Stops a tunnel. Connections through it drop. The user confirms in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tunnel": {
+          "type": "string",
+          "description": "Id or label."
+        }
+      },
+      "required": [
+        "tunnel"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "list_snippets",
+    "description": "Lists the saved commands.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "search": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "save_snippet",
+    "description": "Creates or edits a saved command. Variables are written as {{name}} or {{name:default}}.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "snippet": {
+          "type": "string",
+          "description": "Id or name of the snippet to edit; leave it out to create."
+        },
+        "name": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "package": {
+          "type": "string",
+          "description": "Folder of the snippet; empty for none."
+        },
+        "hosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ids or labels of the hosts where it usually runs."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "delete_snippet",
+    "description": "Deletes a snippet. The user confirms in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "snippet": {
+          "type": "string",
+          "description": "Id or name."
+        }
+      },
+      "required": [
+        "snippet"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "run_snippet",
+    "description": "Runs a snippet in an open terminal, or opens terminals on the given hosts and runs it. The user confirms in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "snippet": {
+          "type": "string",
+          "description": "Id or name."
+        },
+        "variables": {
+          "type": "object",
+          "description": "Values of the variables, by name."
+        },
+        "terminal": {
+          "type": "string",
+          "description": "Id of an open terminal."
+        },
+        "hosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20,
+          "description": "Ids or labels."
+        }
+      },
+      "required": [
+        "snippet"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "list_workspaces",
+    "description": "Lists the workspaces: sets of terminals that open together.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "save_workspace",
+    "description": "Creates or edits a workspace, with the given terminals or the ones of an open tab.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "type": "string",
+          "description": "Id or name of the workspace to edit; leave it out to create."
+        },
+        "name": {
+          "type": "string"
+        },
+        "layout": {
+          "type": "string",
+          "enum": [
+            "grid",
+            "columns",
+            "rows",
+            "focus"
+          ]
+        },
+        "from_tab": {
+          "type": "string",
+          "description": "Id of an open tab to copy the terminals from."
+        },
+        "terminals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "host": {
+                "type": "string",
+                "description": "Id or label; leave it out for a terminal of this computer."
+              },
+              "title": {
+                "type": "string"
+              },
+              "command": {
+                "type": "string",
+                "description": "Command to run on connecting."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "The terminals, in order. Replaces the list."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "open_workspace",
+    "description": "Opens all the terminals of a workspace. The user confirms in the Kestrel window when it has commands.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "type": "string",
+          "description": "Id or name."
+        }
+      },
+      "required": [
+        "workspace"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "delete_workspace",
+    "description": "Deletes a workspace. The user confirms in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "type": "string",
+          "description": "Id or name."
+        }
+      },
+      "required": [
+        "workspace"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "list_known_hosts",
+    "description": "Lists the server keys that Kestrel trusts.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "search": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "forget_known_host",
+    "description": "Forgets the key of a server: the next connection asks again whether to trust it. The user confirms in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "description": "As in list_known_hosts."
+        },
+        "fingerprint": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pattern",
+        "fingerprint"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "import_known_hosts",
+    "description": "Trusts the server keys in ~/.ssh/known_hosts. The user confirms in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "list_logs",
+    "description": "Lists the past connections.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "search": {
+          "type": "string"
+        },
+        "bookmarked": {
+          "type": "boolean",
+          "description": "Only the bookmarked ones."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "(50 by default)."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "read_recording",
+    "description": "Reads the text recorded in a past connection.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "log": {
+          "type": "string",
+          "description": "Id of the log."
+        },
+        "lines": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5000,
+          "description": "Latest lines (200 by default)."
+        }
+      },
+      "required": [
+        "log"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "bookmark_log",
+    "description": "Bookmarks a past connection, or removes the bookmark.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "log": {
+          "type": "string",
+          "description": "Id of the log."
+        },
+        "on": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "log",
+        "on"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "delete_logs",
+    "description": "Deletes past connections and their recordings. It cannot be undone. The user confirms in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "logs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ids."
+        },
+        "all": {
+          "type": "boolean",
+          "description": "All of them."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "view_settings",
+    "description": "Shows the preferences and the available terminal themes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "edit_settings",
+    "description": "Changes the preferences. Only the given ones change.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "app_theme": {
+          "type": "string",
+          "enum": [
+            "system",
+            "dark",
+            "light"
+          ]
+        },
+        "terminal_theme": {
+          "type": "string",
+          "description": "Id of the theme."
+        },
+        "font_family": {
+          "type": "string"
+        },
+        "font_size": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 32
+        },
+        "line_height": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 2
+        },
+        "cursor_style": {
+          "type": "string",
+          "enum": [
+            "bar",
+            "block",
+            "underline"
+          ]
+        },
+        "cursor_blink": {
+          "type": "boolean"
+        },
+        "scrollback": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000,
+          "description": "Lines kept in each terminal."
+        },
+        "copy_on_select": {
+          "type": "boolean"
+        },
+        "right_click_pastes": {
+          "type": "boolean"
+        },
+        "autocomplete": {
+          "type": "boolean",
+          "description": "Suggest commands while typing."
+        },
+        "record_sessions": {
+          "type": "boolean",
+          "description": "Record the text of the next sessions."
+        },
+        "confirm_close": {
+          "type": "boolean",
+          "description": "Ask before closing a connected tab."
+        },
+        "host_view": {
+          "type": "string",
+          "enum": [
+            "grid",
+            "list"
+          ]
+        },
+        "host_sort": {
+          "type": "string",
+          "enum": [
+            "name",
+            "recent"
+          ]
+        },
+        "show_hidden_files": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_backup",
+    "description": "Saves hosts, keys, passwords, snippets, tunnels and preferences to an encrypted file. The user types the password of the backup in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Absolute path of the file."
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "restore_backup",
+    "description": "Merges a backup into this Kestrel; what exists in both stays as in the backup. The user types the password of the backup in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Absolute path of the file."
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "open_page",
+    "description": "Shows a page or the editor of a host in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "string",
+          "enum": [
+            "hosts",
+            "keychain",
+            "tunnels",
+            "snippets",
+            "workspaces",
+            "known_hosts",
+            "logs",
+            "settings",
+            "files",
+            "terminals"
+          ]
+        },
+        "host": {
+          "type": "string",
+          "description": "With \"hosts\", opens its editor; with \"files\", connects to it."
+        }
+      },
+      "required": [
+        "page"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "undo",
+    "description": "Undoes the last thing asked from the terminal: all consecutive changes with less than a minute between them. What ran on servers is not undone, except renamed files and new folders.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  }
+]
