@@ -4,9 +4,9 @@
 
 A desktop SSH client built with **Tauri 2**, **Rust** and **React**. It stores your servers, opens several terminals side by side, copies files, keeps tunnels open, and stores passwords and keys only in the operating system's vault.
 
-The interface follows the system language: Portuguese or English. The screenshots are in Portuguese.
+The interface follows the system language: Portuguese or English.
 
-![Hosts](docs/inicio.png)
+![Hosts](docs/en/hosts.png)
 
 ## What it does
 
@@ -38,9 +38,9 @@ The interface follows the system language: Portuguese or English. The screenshot
 
 | Terminal with panes and suggestions | Files |
 | --- | --- |
-| ![Terminal](docs/terminal.png) | ![Files](docs/arquivos.png) |
+| ![Terminal](docs/en/terminal.png) | ![Files](docs/en/files.png) |
 
-![Tunnels](docs/tuneis.png)
+![Tunnels](docs/en/tunnels.png)
 
 ## Stack and why
 
