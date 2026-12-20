@@ -10,6 +10,12 @@ pub struct Snippet {
     pub id: String,
     pub name: String,
     pub command: String,
+    /// Pacote (pasta) do snippet.
+    #[serde(default)]
+    pub package: Option<String>,
+    /// Hosts onde "Executar nos hosts" roda o comando.
+    #[serde(default)]
+    pub host_ids: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -17,6 +23,12 @@ pub struct Snippet {
 pub struct SnippetDraft {
     pub name: String,
     pub command: String,
+    /// Pacote (pasta) do snippet.
+    #[serde(default)]
+    pub package: Option<String>,
+    /// Hosts onde "Executar nos hosts" roda o comando.
+    #[serde(default)]
+    pub host_ids: Vec<String>,
 }
 
 impl SnippetDraft {
@@ -32,6 +44,11 @@ impl SnippetDraft {
             id: id.unwrap_or_else(|| Uuid::new_v4().to_string()),
             name,
             command: self.command,
+            package: self
+                .package
+                .map(|p| p.trim().to_string())
+                .filter(|p| !p.is_empty()),
+            host_ids: self.host_ids,
         })
     }
 }

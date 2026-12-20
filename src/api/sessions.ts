@@ -12,4 +12,10 @@ export const sessionsApi = {
   write: (sessionId: string, data: string) => call<void>("session_write", { sessionId, data }),
   resize: (sessionId: string, size: PtySize) => call<void>("session_resize", { sessionId, size }),
   close: (sessionId: string) => call<void>("session_close", { sessionId }),
+  /** O backend digita a senha guardada do host; ela nunca chega ao JavaScript. */
+  sendSavedPassword: (sessionId: string) => call<boolean>("session_send_password", { sessionId }),
+  detectOs: (sessionId: string) => call<string | null>("session_detect_os", { sessionId }),
+  shellHistory: (sessionId: string) => call<string[]>("session_history", { sessionId }),
+  serialPorts: () => call<string[]>("serial_ports"),
+  answerPrompt: (id: string, answers: string[] | null) => call<void>("auth_prompt_answer", { id, answers }),
 };

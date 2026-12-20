@@ -1,7 +1,8 @@
 use tauri::State;
 
 use super::error::CmdResult;
-use crate::domain::known_host::KnownHost;
+use crate::application::connection_service::expand_home;
+use crate::domain::{known_host::KnownHost, AppError};
 use crate::state::AppState;
 
 #[tauri::command]
@@ -16,4 +17,13 @@ pub fn known_host_forget(
     fingerprint: String,
 ) -> CmdResult<()> {
     Ok(state.known_hosts.forget(&pattern, &fingerprint)?)
+}
+
+/// Copia as chaves do `~/.ssh/known_hosts` do OpenSSH.
+#[tauri::command(async)]
+pub fn known_hosts_import(state: State<'_, AppState>) -> CmdResult<usize> {
+    let path = expand_home("~/.ssh/known_hosts");
+    let text = std::fs::read_to_string(&path)
+        .map_err(|e| AppError::validation(format!("Não consegui ler {path}: {e}")))?;
+    Ok(state.known_hosts.import(&text)?)
 }

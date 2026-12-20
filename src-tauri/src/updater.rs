@@ -26,7 +26,11 @@ struct Pending(Mutex<Option<Ready>>);
 
 impl Pending {
     fn version(&self) -> Option<String> {
-        self.0.lock().unwrap().as_ref().map(|r| r.update.version.clone())
+        self.0
+            .lock()
+            .unwrap()
+            .as_ref()
+            .map(|r| r.update.version.clone())
     }
 }
 
@@ -74,9 +78,14 @@ fn ask_restart(app: &AppHandle, version: &str) {
     let name = app.package_info().name.clone();
     let handle = app.clone();
     app.dialog()
-        .message(format!("A versão {version} está pronta. Reiniciar o {name} agora para atualizar?"))
+        .message(format!(
+            "A versão {version} está pronta. Reiniciar o {name} agora para atualizar?"
+        ))
         .title(format!("Atualização do {name}"))
-        .buttons(MessageDialogButtons::OkCancelCustom("Reiniciar agora".into(), "Depois".into()))
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            "Reiniciar agora".into(),
+            "Depois".into(),
+        ))
         .show(move |restart| {
             if restart && install(&handle, true) {
                 handle.restart();
@@ -90,7 +99,11 @@ fn install(app: &AppHandle, reopen: bool) -> bool {
     let Some(ready) = app.state::<Pending>().0.lock().unwrap().take() else {
         return false;
     };
-    match ready.update.restart_after_install(reopen).install(&ready.bytes) {
+    match ready
+        .update
+        .restart_after_install(reopen)
+        .install(&ready.bytes)
+    {
         Ok(()) => true,
         Err(e) => {
             eprintln!("atualização: não foi possível instalar: {e}");

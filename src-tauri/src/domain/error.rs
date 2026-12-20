@@ -23,10 +23,23 @@ pub enum AppError {
     Secret { message: String },
 
     #[error("Este host precisa de uma senha ou passphrase")]
-    SecretRequired { host_id: String },
+    SecretRequired {
+        host_id: String,
+        label: String,
+        /// Falta a passphrase da chave, e não a senha da conta.
+        passphrase: bool,
+    },
 
     #[error("Autenticação recusada pelo servidor")]
-    AuthFailed,
+    AuthFailed {
+        host_id: String,
+        label: String,
+        /// Digitar a senha de novo pode resolver.
+        with_password: bool,
+    },
+
+    #[error("Cancelado")]
+    Cancelled,
 
     #[error("Chave do servidor desconhecida: {fingerprint}")]
     HostKeyUnknown {

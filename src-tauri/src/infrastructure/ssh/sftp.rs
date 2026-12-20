@@ -1,11 +1,10 @@
 use async_trait::async_trait;
 use russh::{client, Channel};
-use russh_sftp::client::SftpSession;
-use tokio::io::AsyncWriteExt;
+use russh_sftp::{client::SftpSession, protocol::FileAttributes};
 
-use crate::application::ports::SftpClient;
+use crate::application::ports::{FileSystem, Reader, Writer};
 use crate::domain::{
-    sftp::{join_remote, sort_entries, RemoteEntry},
+    sftp::{base_name, join_remote, sort_entries, RemoteEntry},
     AppError, AppResult,
 };
 
@@ -26,8 +25,20 @@ impl RusshSftp {
     }
 }
 
+fn entry(path: String, name: String, meta: &FileAttributes) -> RemoteEntry {
+    RemoteEntry {
+        path,
+        name,
+        is_dir: meta.is_dir(),
+        is_symlink: meta.is_symlink(),
+        size: meta.size.unwrap_or(0),
+        modified: meta.mtime.map(u64::from),
+        permissions: meta.permissions,
+    }
+}
+
 #[async_trait]
-impl SftpClient for RusshSftp {
+impl FileSystem for RusshSftp {
     async fn home_dir(&self) -> AppResult<String> {
         let p = self
             .session
@@ -45,55 +56,58 @@ impl SftpClient for RusshSftp {
                 if name == "." || name == ".." {
                     return None;
                 }
-                let meta = e.metadata();
-                Some(RemoteEntry {
-                    path: join_remote(path, &name),
-                    name,
-                    is_dir: meta.is_dir(),
-                    is_symlink: meta.is_symlink(),
-                    size: meta.size.unwrap_or(0),
-                    modified: meta.mtime.map(u64::from),
-                    permissions: meta.permissions,
-                })
+                Some(entry(join_remote(path, &name), name, &e.metadata()))
             })
             .collect();
+        // A listagem descreve o link; o que interessa é para onde ele aponta.
+        for e in entries.iter_mut().filter(|e| e.is_symlink) {
+            if let Ok(meta) = self.session.metadata(e.path.as_str()).await {
+                e.is_dir = meta.is_dir();
+                e.size = meta.size.unwrap_or(0);
+            }
+        }
         sort_entries(&mut entries);
         Ok(entries)
     }
 
-    async fn download(&self, remote: &str, local: &str) -> AppResult<u64> {
-        let mut src = self.session.open(remote).await.map_err(AppError::sftp)?;
-        let mut dst = tokio::fs::File::create(local)
-            .await
-            .map_err(AppError::storage)?;
-        let n = tokio::io::copy(&mut src, &mut dst)
-            .await
-            .map_err(AppError::sftp)?;
-        dst.flush().await.map_err(AppError::storage)?;
-        Ok(n)
-    }
-
-    async fn upload(&self, local: &str, remote: &str) -> AppResult<u64> {
-        let mut src = tokio::fs::File::open(local)
-            .await
-            .map_err(AppError::storage)?;
-        let mut dst = self.session.create(remote).await.map_err(AppError::sftp)?;
-        let n = tokio::io::copy(&mut src, &mut dst)
-            .await
-            .map_err(AppError::sftp)?;
-        dst.shutdown().await.map_err(AppError::sftp)?;
-        Ok(n)
+    async fn stat(&self, path: &str) -> AppResult<RemoteEntry> {
+        let meta = self.session.metadata(path).await.map_err(AppError::sftp)?;
+        Ok(entry(path.to_string(), base_name(path).to_string(), &meta))
     }
 
     async fn mkdir(&self, path: &str) -> AppResult<()> {
         self.session.create_dir(path).await.map_err(AppError::sftp)
     }
 
-    async fn remove(&self, path: &str, is_dir: bool) -> AppResult<()> {
-        if is_dir {
-            self.session.remove_dir(path).await.map_err(AppError::sftp)
-        } else {
-            self.session.remove_file(path).await.map_err(AppError::sftp)
-        }
+    async fn rename(&self, from: &str, to: &str) -> AppResult<()> {
+        self.session.rename(from, to).await.map_err(AppError::sftp)
+    }
+
+    async fn remove_file(&self, path: &str) -> AppResult<()> {
+        self.session.remove_file(path).await.map_err(AppError::sftp)
+    }
+
+    async fn remove_dir(&self, path: &str) -> AppResult<()> {
+        self.session.remove_dir(path).await.map_err(AppError::sftp)
+    }
+
+    async fn set_mode(&self, path: &str, mode: u32) -> AppResult<()> {
+        // `empty` e não `default`: só a permissão pode mudar.
+        let mut attrs = FileAttributes::empty();
+        attrs.permissions = Some(mode);
+        self.session
+            .set_metadata(path, attrs)
+            .await
+            .map_err(AppError::sftp)
+    }
+
+    async fn open_read(&self, path: &str) -> AppResult<Reader> {
+        let f = self.session.open(path).await.map_err(AppError::sftp)?;
+        Ok(Box::new(f))
+    }
+
+    async fn open_write(&self, path: &str) -> AppResult<Writer> {
+        let f = self.session.create(path).await.map_err(AppError::sftp)?;
+        Ok(Box::new(f))
     }
 }

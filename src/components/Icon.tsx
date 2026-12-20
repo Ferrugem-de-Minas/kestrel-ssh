@@ -27,17 +27,40 @@ const paths = {
   pencil: "M4 20h4L19 9l-4-4L4 16z",
   link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
   folderPlus: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 11v5M9.5 13.5h5",
+  settings: "M4 7h10M18 7h2M4 17h2M10 17h10M16 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+  clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2",
+  tunnel: "M3 8h13M12 4l4 4-4 4M21 16H8M12 12l-4 4 4 4",
+  grid: "M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z",
+  list: "M4 6h16M4 12h16M4 18h16",
+  columns: "M4 5h16v14H4zM12 5v14",
+  rows: "M4 5h16v14H4zM4 12h16",
+  focus: "M4 5h16v14H4zM8 9h8v6H8z",
+  split: "M4 5h16v14H4zM12 5v14M15 12h2.5M16.2 10.7v2.6",
+  broadcast: "M12 13.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8",
+  more: "M5.5 12a.6.6 0 1 0 0-.01M12 12a.6.6 0 1 0 0-.01M18.5 12a.6.6 0 1 0 0-.01",
+  copy: "M9 9h11v11H9zM5 15H4V4h11v1",
+  star: "M12 4l2.5 5.2 5.7.8-4.1 4 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4.1-4 5.7-.8z",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0",
+  palette: "M12 21a9 9 0 1 1 9-9c0 2.5-2 3.5-4 3.5h-2a1.8 1.8 0 0 0-1.2 3.1A1.5 1.5 0 0 1 12 21zM7.5 12h.01M9.5 8h.01M14.5 8h.01",
+  eye: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 14.8a2.8 2.8 0 1 0 0-5.6 2.8 2.8 0 0 0 0 5.6z",
+  arrowRight: "M4 12h16M14 6l6 6-6 6",
+  arrowLeft: "M20 12H4M10 6l-6 6 6 6",
+  down: "M6 9l6 6 6-6",
+  stop: "M7 7h10v10H7z",
+  import: "M12 3v11M8 10.5l4 4 4-4M4 15v5h16v-5",
+  laptop: "M5 5h14v10H5zM2.5 19h19",
+  detach: "M13 5h6v6M19 5l-8 8M10 6H5v13h13v-5",
 } as const;
 
 export type IconName = keyof typeof paths;
 
-export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
+export function Icon({ name, size = 16, filled }: { name: IconName; size?: number; filled?: boolean }) {
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={filled ? "currentColor" : "none"}
       stroke="currentColor"
       strokeWidth={1.75}
       strokeLinecap="round"

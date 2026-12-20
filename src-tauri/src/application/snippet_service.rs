@@ -1,17 +1,17 @@
 use std::sync::Arc;
 
-use super::ports::SnippetRepository;
+use super::ports::Repository;
 use crate::domain::{
     snippet::{Snippet, SnippetDraft},
     AppResult,
 };
 
 pub struct SnippetService {
-    repo: Arc<dyn SnippetRepository>,
+    repo: Arc<dyn Repository<Snippet>>,
 }
 
 impl SnippetService {
-    pub fn new(repo: Arc<dyn SnippetRepository>) -> Self {
+    pub fn new(repo: Arc<dyn Repository<Snippet>>) -> Self {
         Self { repo }
     }
 

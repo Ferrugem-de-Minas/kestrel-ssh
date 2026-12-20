@@ -3,7 +3,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use russh::{client, Channel, ChannelMsg, ChannelWriteHalf};
 
-use crate::application::ports::{SessionSink, ShellChannel};
+use crate::application::ports::{SessionSink, ShellChannel, ShellOptions};
 use crate::domain::{
     session::{PtySize, SessionEnded},
     AppError, AppResult,
@@ -18,9 +18,20 @@ pub struct RusshShell {
 impl RusshShell {
     pub async fn start(
         channel: Channel<client::Msg>,
-        size: PtySize,
+        options: ShellOptions,
         sink: Arc<dyn SessionSink>,
     ) -> AppResult<Self> {
+        let size = options.size;
+        if options.agent_forwarding {
+            channel.agent_forward(false).await.map_err(AppError::ssh)?;
+        }
+        // O servidor só aceita os nomes liberados no `AcceptEnv` dele.
+        for e in options.env {
+            channel
+                .set_env(false, e.name, e.value)
+                .await
+                .map_err(AppError::ssh)?;
+        }
         channel
             .request_pty(
                 false,

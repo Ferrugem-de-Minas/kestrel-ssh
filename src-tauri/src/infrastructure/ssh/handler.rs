@@ -1,8 +1,15 @@
 use std::sync::{Arc, Mutex};
 
-use russh::client;
 use russh::keys::{HashAlg, PublicKey, PublicKeyOrCertificate};
+use russh::{
+    client::{self, ChannelOpenHandle, Msg, Session},
+    Channel,
+};
 
+use super::{
+    agent,
+    forward::{serve_remote, RemoteForwards},
+};
 use crate::application::ports::KnownHostsStore;
 use crate::domain::{
     known_host::{self, HostKey, HostKeyVerdict},
@@ -32,8 +39,10 @@ pub struct ClientHandler {
     pub host: String,
     pub port: u16,
     pub known_hosts: Arc<dyn KnownHostsStore>,
-    pub accept_fingerprint: Option<String>,
+    pub accept_fingerprints: Vec<String>,
     pub rejection: Arc<Mutex<Option<AppError>>>,
+    pub remote_forwards: RemoteForwards,
+    pub agent_forwarding: bool,
 }
 
 impl ClientHandler {
@@ -69,7 +78,7 @@ impl client::Handler for ClientHandler {
             HostKeyVerdict::Trusted => Ok(true),
             HostKeyVerdict::Unknown => {
                 // Só grava se o usuário aprovou EXATAMENTE esta impressão digital.
-                if self.accept_fingerprint.as_deref() == Some(presented.fingerprint.as_str()) {
+                if self.accept_fingerprints.contains(&presented.fingerprint) {
                     let pattern = known_host::host_pattern(&self.host, self.port);
                     if let Err(e) = self.known_hosts.add(&pattern, &presented) {
                         return self.reject(e);
@@ -91,5 +100,50 @@ impl client::Handler for ClientHandler {
                 fingerprint: presented.fingerprint,
             }),
         }
+    }
+
+    /// Só aceita conexões de portas que nós pedimos para abrir.
+    async fn server_channel_open_forwarded_tcpip(
+        &mut self,
+        channel: Channel<Msg>,
+        _connected_address: &str,
+        connected_port: u32,
+        _originator_address: &str,
+        _originator_port: u32,
+        reply: ChannelOpenHandle,
+        _session: &mut Session,
+    ) -> Result<(), Self::Error> {
+        let target = self
+            .remote_forwards
+            .lock()
+            .unwrap()
+            .get(&connected_port)
+            .cloned();
+        if let Some(target) = target {
+            reply.accept().await;
+            serve_remote(target, channel);
+        }
+        Ok(())
+    }
+
+    /// O servidor quer falar com o ssh-agent deste computador.
+    /// Sem a opção ligada no host, o pedido é recusado.
+    async fn server_channel_open_agent_forward(
+        &mut self,
+        channel: Channel<Msg>,
+        reply: ChannelOpenHandle,
+        _session: &mut Session,
+    ) -> Result<(), Self::Error> {
+        if !self.agent_forwarding {
+            return Ok(());
+        }
+        if let Ok(mut local) = agent::connect().await {
+            reply.accept().await;
+            tokio::spawn(async move {
+                let mut remote = channel.into_stream();
+                let _ = tokio::io::copy_bidirectional(&mut local, &mut remote).await;
+            });
+        }
+        Ok(())
     }
 }

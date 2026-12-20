@@ -5,8 +5,9 @@ export type AppError =
   | { kind: "notFound"; message: string; what: string }
   | { kind: "storage"; message: string }
   | { kind: "secret"; message: string }
-  | { kind: "secretRequired"; message: string; hostId: string }
-  | { kind: "authFailed"; message: string }
+  | { kind: "secretRequired"; message: string; hostId: string; label: string; passphrase: boolean }
+  | { kind: "authFailed"; message: string; hostId: string; label: string; withPassword: boolean }
+  | { kind: "cancelled"; message: string }
   | { kind: "hostKeyUnknown"; message: string; host: string; port: number; algorithm: string; fingerprint: string }
   | { kind: "hostKeyChanged"; message: string; host: string; port: number; algorithm: string; fingerprint: string }
   | { kind: "ssh"; message: string }

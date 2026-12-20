@@ -2,54 +2,103 @@ import { useEffect } from "react";
 import { errorMessage } from "./api/errors";
 import { DialogHost } from "./components/DialogHost";
 import { Icon } from "./components/Icon";
-import { HostFormHost } from "./features/hosts/HostForm";
-import { HostSidebar } from "./features/hosts/HostSidebar";
-import { SidePanel } from "./features/SidePanel";
-import { TabBar } from "./features/terminal/TabBar";
-import { TerminalArea } from "./features/terminal/TerminalArea";
+import { MenuHost } from "./components/Menu";
+import { EditorDrawer } from "./features/editors/EditorDrawer";
+import { FilesView } from "./features/files/FilesView";
+import { HostsPage } from "./features/hosts/HostsPage";
+import { KeychainPage } from "./features/keychain/KeychainPage";
+import { KnownHostsPage } from "./features/knownHosts/KnownHostsPage";
+import { LogsPage } from "./features/logs/LogsPage";
+import { CommandPalette } from "./features/shell/CommandPalette";
+import { TopBar } from "./features/shell/TopBar";
+import { VaultNav } from "./features/shell/VaultNav";
+import { useGlobalShortcuts } from "./features/shell/useGlobalShortcuts";
+import { SettingsPage } from "./features/settings/SettingsPage";
+import { SnippetsPage } from "./features/snippets/SnippetsPage";
+import { TerminalView } from "./features/terminal/TerminalView";
+import { TunnelsPage } from "./features/tunnels/TunnelsPage";
+import { WorkspacesPage } from "./features/workspaces/WorkspacesPage";
+import { listenAuthPrompts } from "./services/connectFlow";
 import { useHosts } from "./state/hostsStore";
-import { useSnippets } from "./state/snippetsStore";
-import { useUi } from "./state/uiStore";
+import { useUi, type VaultPage } from "./state/uiStore";
+import { useKeychain, useSnippets, useTunnels, useWorkspaces } from "./state/vaultStores";
+
+const pages: Record<VaultPage, () => React.ReactNode> = {
+  hosts: HostsPage,
+  keychain: KeychainPage,
+  tunnels: TunnelsPage,
+  snippets: SnippetsPage,
+  workspaces: WorkspacesPage,
+  knownHosts: KnownHostsPage,
+  logs: LogsPage,
+  settings: SettingsPage,
+};
+
+/** Com algum túnel ativo, confere de tempos em tempos se ele caiu. */
+function useTunnelWatch() {
+  const active = useTunnels((s) => Object.values(s.statuses).some((t) => t.running));
+  useEffect(() => {
+    if (!active) return;
+    const timer = setInterval(() => useTunnels.getState().refresh().catch(() => {}), 2500);
+    return () => clearInterval(timer);
+  }, [active]);
+}
 
 export default function App() {
-  const toast = useUi((s) => s.toast);
+  const view = useUi((s) => s.view);
 
   useEffect(() => {
     const notify = useUi.getState().notify;
-    useHosts.getState().load().catch((e) => notify(errorMessage(e), "error"));
-    useSnippets.getState().load().catch((e) => notify(errorMessage(e), "error"));
+    for (const store of [useHosts, useKeychain, useSnippets, useTunnels, useWorkspaces]) {
+      store.getState().load().catch((e) => notify(errorMessage(e), "error"));
+    }
+    const stop = listenAuthPrompts();
+    return () => void stop.then((f) => f());
   }, []);
 
-  // Atalho: Ctrl/Cmd+K foca a busca de hosts.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        document.getElementById("host-search")?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  useGlobalShortcuts();
+  useTunnelWatch();
 
+  const Page = view.kind === "vault" ? pages[view.page] : null;
   return (
     <div className="app">
-      <HostSidebar />
-      <main className="workspace">
-        <TabBar />
-        <div className="workspace-body">
-          <TerminalArea />
-          <SidePanel />
-        </div>
-      </main>
-      <HostFormHost />
+      <TopBar />
+      <div className="app-body">
+        {Page && (
+          <>
+            <VaultNav />
+            <main className="page">
+              <Page />
+            </main>
+            <EditorDrawer />
+          </>
+        )}
+        {/* Ficam montados: trocar de tela não pode derrubar terminais nem a navegação de arquivos. */}
+        <FilesView visible={view.kind === "files"} />
+        <TerminalView visible={view.kind === "tab"} />
+      </div>
+      <CommandPalette />
       <DialogHost />
-      {toast && (
-        <div className={`toast ${toast.tone}`} role="status">
-          <Icon name={toast.tone === "error" ? "alert" : "check"} size={16} />
-          {toast.text}
+      <MenuHost />
+      <Toasts />
+    </div>
+  );
+}
+
+function Toasts() {
+  const toasts = useUi((s) => s.toasts);
+  const dismiss = useUi((s) => s.dismiss);
+  return (
+    <div className="toasts" role="status">
+      {toasts.map((t) => (
+        <div key={t.id} className={`toast ${t.tone}`}>
+          <Icon name={t.tone === "error" ? "alert" : "check"} size={16} />
+          <span>{t.text}</span>
+          <button className="icon-btn" aria-label="Dispensar" onClick={() => dismiss(t.id)}>
+            <Icon name="x" size={12} />
+          </button>
         </div>
-      )}
+      ))}
     </div>
   );
 }

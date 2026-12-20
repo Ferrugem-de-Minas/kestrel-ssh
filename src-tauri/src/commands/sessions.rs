@@ -5,10 +5,11 @@ use tauri::{ipc::Channel, State};
 
 use super::error::CmdResult;
 use crate::application::{
-    ports::SessionSink,
+    ports::{SessionSink, TerminalLauncher},
     session_service::{OpenSessionRequest, OpenedSession},
 };
 use crate::domain::session::{PtySize, SessionEnded, SessionId};
+use crate::infrastructure::terminal::SystemTerminals;
 use crate::state::AppState;
 
 /// Evento enviado ao terminal pelo canal IPC da sessão.
@@ -78,4 +79,33 @@ pub async fn session_resize(
 #[tauri::command]
 pub async fn session_close(state: State<'_, AppState>, session_id: SessionId) -> CmdResult<()> {
     Ok(state.sessions.close(&session_id).await?)
+}
+
+#[tauri::command]
+pub async fn session_send_password(
+    state: State<'_, AppState>,
+    session_id: SessionId,
+) -> CmdResult<bool> {
+    Ok(state.sessions.write_saved_password(&session_id).await?)
+}
+
+#[tauri::command]
+pub async fn session_detect_os(
+    state: State<'_, AppState>,
+    session_id: SessionId,
+) -> CmdResult<Option<String>> {
+    Ok(state.sessions.detect_os(&session_id).await?)
+}
+
+#[tauri::command]
+pub async fn session_history(
+    state: State<'_, AppState>,
+    session_id: SessionId,
+) -> CmdResult<Vec<String>> {
+    Ok(state.sessions.shell_history(&session_id).await?)
+}
+
+#[tauri::command]
+pub fn serial_ports() -> CmdResult<Vec<String>> {
+    Ok(SystemTerminals.serial_ports()?)
 }

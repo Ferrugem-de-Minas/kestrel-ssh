@@ -92,6 +92,33 @@ impl KnownHostsStore for KnownHostsFile {
         }
         fs::write(&self.path, out).map_err(AppError::storage)
     }
+
+    fn import(&self, text: &str) -> AppResult<usize> {
+        let mut known = self.list()?;
+        let mut added = 0;
+        for entry in text.lines().filter_map(parse_line) {
+            // Uma linha pode valer para vários nomes: `host,10.0.0.1 ssh-ed25519 …`.
+            for pattern in entry.pattern.split(',') {
+                if pattern.contains(['*', '?', '!']) {
+                    continue;
+                }
+                // Se já há outra chave do mesmo tipo, quem decide é o usuário ao conectar.
+                let seen = known
+                    .iter()
+                    .any(|k| k.pattern == pattern && k.key.algorithm == entry.key.algorithm);
+                if seen {
+                    continue;
+                }
+                self.add(pattern, &entry.key)?;
+                known.push(KnownHost {
+                    pattern: pattern.to_string(),
+                    key: entry.key.clone(),
+                });
+                added += 1;
+            }
+        }
+        Ok(added)
+    }
 }
 
 #[cfg(test)]
@@ -116,6 +143,10 @@ mod tests {
             .remove("[a.com]:2222", &list[0].key.fingerprint)
             .unwrap();
         assert!(store.list().unwrap().is_empty());
+
+        let text = format!("a.com,10.0.0.1 {KEY} eu@aqui\n*.b.com {KEY}\n|1|x|y {KEY}\n");
+        assert_eq!(store.import(&text).unwrap(), 2);
+        assert_eq!(store.import(&text).unwrap(), 0);
         let _ = fs::remove_file(path);
     }
 }

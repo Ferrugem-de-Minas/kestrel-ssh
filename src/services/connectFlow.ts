@@ -1,10 +1,17 @@
-import type { AppError } from "../api/errors";
+import { listen } from "@tauri-apps/api/event";
+import { errorMessage, toAppError, type AppError } from "../api/errors";
+import { keychainApi } from "../api/keychain";
 import { sessionsApi } from "../api/sessions";
-import type { Host } from "../api/types";
+import { tunnelsApi } from "../api/tunnels";
+import type { AuthPrompt, ConnectAnswers, Host, SessionTarget, Snippet, WorkspaceTemplate } from "../api/types";
+import { quickLabel } from "../lib/quickConnect";
+import { fillSnippet, snippetVars } from "../lib/snippetVars";
 import { dialogs, useDialogs } from "../state/dialogsStore";
-import { useHosts } from "../state/hostsStore";
-import { useTabs } from "../state/tabsStore";
+import { findHost, useHosts } from "../state/hostsStore";
+import { useSettings } from "../state/settingsStore";
+import { findPane, newPane, paneHostId, tabTitle, useTabs, type Pane, type Tab } from "../state/tabsStore";
 import { useUi } from "../state/uiStore";
+import { useKeychain, useTunnels } from "../state/vaultStores";
 import { terminalRegistry } from "./terminalRegistry";
 
 /**
@@ -12,115 +19,315 @@ import { terminalRegistry } from "./terminalRegistry";
  * os componentes só chamam estas funções.
  */
 
-export async function openHost(host: Host) {
-  const tabId = useTabs.getState().add(host.id, host.label);
-  const session = terminalRegistry.create(tabId);
-  await session.mounted;
-  await connectTab(tabId, host);
+/**
+ * Repete `attempt` enquanto o backend pedir algo que o usuário pode responder:
+ * confiar numa chave de servidor, digitar senha ou passphrase (do destino ou de um salto).
+ */
+export async function withAnswers<T>(attempt: (answers: ConnectAnswers) => Promise<T>): Promise<T> {
+  const answers: ConnectAnswers = { secrets: {}, acceptFingerprints: [] };
+  for (let i = 0; ; i++) {
+    try {
+      return await attempt(answers);
+    } catch (e) {
+      const err = toAppError(e);
+      if (i >= 12 || !(await resolveProblem(err, answers))) throw err;
+    }
+  }
 }
 
-export async function reconnectTab(tabId: string) {
-  const tab = useTabs.getState().tabs.find((t) => t.id === tabId);
-  const host = useHosts.getState().hosts.find((h) => h.id === tab?.hostId);
-  if (!tab || !host) return;
-  await connectTab(tabId, host);
+const cancelled = (message: string): AppError => ({ kind: "cancelled", message });
+
+/** Devolve `true` se vale tentar de novo com as novas respostas. */
+async function resolveProblem(err: AppError, answers: ConnectAnswers): Promise<boolean> {
+  switch (err.kind) {
+    case "hostKeyUnknown": {
+      const { host, port, algorithm, fingerprint } = err;
+      // Outra conexão simultânea pode ter aprovado esta chave enquanto esperávamos.
+      const ok = await useDialogs
+        .getState()
+        .request<boolean | null>({ type: "trustHostKey", host, port, algorithm, fingerprint });
+      if (!ok) throw cancelled("Conexão cancelada: a chave do servidor não foi aprovada.");
+      answers.acceptFingerprints.push(fingerprint);
+      return true;
+    }
+    case "hostKeyChanged": {
+      const { host, port, algorithm, fingerprint } = err;
+      await useDialogs.getState().request({ type: "hostKeyChanged", host, port, algorithm, fingerprint });
+      return false;
+    }
+    case "secretRequired":
+    case "authFailed": {
+      // Uma chave recusada não se resolve digitando nada.
+      if (err.kind === "authFailed" && !err.withPassword) return false;
+      const isPassphrase = err.kind === "secretRequired" && err.passphrase;
+      const retry = err.kind === "authFailed" || err.hostId in answers.secrets;
+      const answer = await dialogs.askSecret(err.label, isPassphrase, retry);
+      if (!answer) throw cancelled("Conexão cancelada.");
+      answers.secrets[err.hostId] = { value: answer.secret, remember: answer.remember };
+      return true;
+    }
+    default:
+      return false;
+  }
 }
 
-export async function closeTab(tabId: string) {
-  const session = terminalRegistry.get(tabId);
+/** Mostra as perguntas que o servidor faz durante o login (código de 2FA, por exemplo). */
+export function listenAuthPrompts() {
+  return listen<AuthPrompt>("auth-prompt", async ({ payload: p }) => {
+    const r = await dialogs.askForm(
+      p.title || "O servidor pede uma confirmação",
+      p.fields.map((f, i) => ({ name: String(i), label: f.label.replace(/:\s*$/, "") || "Resposta", secret: !f.echo })),
+      { message: [p.host, p.instructions].filter(Boolean).join("\n"), submitLabel: "Continuar" },
+    );
+    await sessionsApi.answerPrompt(p.id, r ? p.fields.map((_, i) => r[i] ?? "") : null).catch(() => {});
+  });
+}
+
+// ---- Abas e painéis ----
+
+/** Cria o terminal do painel e conecta assim que ele aparece na tela. */
+function start(pane: Pane) {
+  const session = terminalRegistry.create(pane.id);
+  return session.mounted.then(() => connectPane(pane.id));
+}
+
+function openPanes(panes: Pane[], extra?: Partial<Pick<Tab, "name" | "layout">>) {
+  // O terminal precisa existir antes de o React montar o <div> dele.
+  const ready = panes.map(start);
+  useTabs.getState().openTab(panes, extra);
+  return Promise.all(ready);
+}
+
+export const openHost = (host: Host, command: string | null = null) =>
+  openPanes([newPane({ type: "host", hostId: host.id }, host.label, command)]);
+
+export const openLocal = () => openPanes([newPane({ type: "local" }, "Terminal local")]);
+
+export const openSerial = (path: string, baudRate: number) =>
+  openPanes([newPane({ type: "serial", path, baudRate }, path.split("/").pop() ?? path)]);
+
+export const openQuick = (target: Extract<SessionTarget, { type: "quick" }>) =>
+  openPanes([newPane(target, quickLabel(target))]);
+
+/** Vários hosts numa aba só, lado a lado. */
+export function openTogether(hosts: Host[], name: string | null = null, command: string | null = null) {
+  const panes = hosts.map((h) => newPane({ type: "host", hostId: h.id }, h.label, command));
+  if (panes.length) return openPanes(panes, { name });
+}
+
+export function openWorkspace(w: WorkspaceTemplate) {
+  const panes = w.panes.flatMap((p) => {
+    const host = findHost(p.hostId);
+    if (p.hostId && !host) return [];
+    const target: SessionTarget = host ? { type: "host", hostId: host.id } : { type: "local" };
+    return [newPane(target, p.title ?? host?.label ?? "Terminal local", p.command)];
+  });
+  if (panes.length < w.panes.length) {
+    useUi.getState().notify("Alguns hosts deste workspace não existem mais e foram ignorados.", "error");
+  }
+  if (panes.length) return openPanes(panes, { name: w.name, layout: w.layout });
+}
+
+/** Abre outro terminal igual ao painel: ao lado dele ou em outra aba. */
+export function duplicatePane(paneId: string, where: "split" | "tab") {
+  const found = findPane(paneId);
+  if (!found) return;
+  const { pane, tab } = found;
+  const copy = newPane(pane.target, pane.title, pane.command);
+  if (where === "tab") return openPanes([copy]);
+  const ready = start(copy);
+  useTabs.getState().addPane(tab.id, copy);
+  return ready;
+}
+
+export function splitWithHost(tabId: string, host: Host) {
+  const pane = newPane({ type: "host", hostId: host.id }, host.label);
+  const ready = start(pane);
+  useTabs.getState().addPane(tabId, pane);
+  return ready;
+}
+
+export async function closePane(paneId: string) {
+  const session = terminalRegistry.get(paneId);
+  useTabs.getState().removePane(paneId);
   await session?.disconnect();
-  terminalRegistry.remove(tabId);
-  useTabs.getState().close(tabId);
+  terminalRegistry.remove(paneId);
 }
 
-export async function sendToActiveTab(text: string) {
-  const { activeId } = useTabs.getState();
-  const session = activeId ? terminalRegistry.get(activeId) : undefined;
-  if (!session?.sessionId) throw new Error("Nenhuma aba conectada");
-  await session.send(text);
-  session.focus();
+/** Fecha a aba; pergunta antes se houver algo conectado e a preferência estiver ligada. */
+export async function closeTab(tab: Tab) {
+  const live = tab.panes.filter((p) => p.status === "connected").length;
+  if (live && useSettings.getState().confirmClose) {
+    const ok = await dialogs.confirm(
+      "Fechar a aba",
+      live === 1
+        ? `"${tabTitle(tab)}" ainda está conectado. O que estiver rodando nele será interrompido.`
+        : `${live} terminais ainda estão conectados. O que estiver rodando neles será interrompido.`,
+      { confirmLabel: "Fechar" },
+    );
+    if (!ok) return;
+  }
+  await Promise.all(tab.panes.map((p) => closePane(p.id)));
 }
 
-async function connectTab(tabId: string, host: Host) {
-  const session = terminalRegistry.get(tabId);
-  if (!session) return;
-  const { patch } = useTabs.getState();
-  patch(tabId, { status: "connecting", error: null });
-  session.info(`Conectando a ${host.username}@${host.hostname}:${host.port}…`);
+export async function connectPane(paneId: string) {
+  const session = terminalRegistry.get(paneId);
+  const pane = findPane(paneId)?.pane;
+  if (!session || !pane) return;
+  const { patchPane } = useTabs.getState();
+  const { notify } = useUi.getState();
+  patchPane(paneId, { status: "connecting", error: null });
+  session.tracker.reset();
+  if (pane.target.type !== "local") session.info(`Conectando a ${pane.title}…`);
 
   session.onEnded = (reason, exitStatus) => {
-    patch(tabId, { status: "closed", sessionId: null });
+    patchPane(paneId, { status: "closed", sessionId: null });
+    // Um `exit` normal fecha o painel local, como em qualquer terminal.
+    if (pane.target.type === "local" && exitStatus === 0) {
+      closePane(paneId);
+      return;
+    }
     const detail = reason ?? (exitStatus != null ? `código ${exitStatus}` : "");
     session.info(`\r\nSessão encerrada${detail ? ` (${detail})` : ""}.`);
   };
 
-  const fail = (message: string) => {
-    patch(tabId, { status: "error", error: message });
-    session.info(`\x1b[31m${message}\x1b[0m`);
-  };
-
-  let secret: string | null = null;
-  let remember = false;
-  let acceptFingerprint: string | null = null;
-  let askedSecret = false;
-
-  // Algumas voltas: confiar na chave do servidor, pedir senha, tentar de novo.
-  for (let attempt = 0; attempt < 6; attempt++) {
-    try {
-      const { sessionId, warning } = await sessionsApi.open(
-        { hostId: host.id, size: session.size(), secret, rememberSecret: remember, acceptFingerprint },
-        session.handleEvent,
-      );
-      session.sessionId = sessionId;
-      patch(tabId, { status: "connected", sessionId });
-      if (remember) await useHosts.getState().refresh();
-      if (warning) useUi.getState().notify(warning, "error");
-      session.focus();
+  // Se o shell terminar antes de `open` responder, o fim não pode ser esquecido.
+  let ended = false;
+  try {
+    const { sessionId, warning } = await withAnswers((answers) =>
+      sessionsApi.open(
+        {
+          target: pane.target,
+          size: session.size(),
+          answers,
+          shell: true,
+          command: pane.command,
+          record: useSettings.getState().recordSessions,
+        },
+        (ev) => {
+          if (ev.type === "ended") ended = true;
+          session.handleEvent(ev);
+        },
+      ),
+    );
+    if (terminalRegistry.get(paneId) !== session) {
+      // O painel foi fechado enquanto conectava.
+      await sessionsApi.close(sessionId).catch(() => {});
       return;
-    } catch (e) {
-      const err = e as AppError;
-      switch (err.kind) {
-        case "hostKeyUnknown": {
-          const ok = await useDialogs.getState().request<boolean | null>({
-            type: "trustHostKey",
-            host: err.host,
-            port: err.port,
-            algorithm: err.algorithm,
-            fingerprint: err.fingerprint,
-          });
-          if (!ok) return fail("Conexão cancelada: a chave do servidor não foi aprovada.");
-          acceptFingerprint = err.fingerprint;
-          continue;
-        }
-        case "hostKeyChanged": {
-          await useDialogs.getState().request({
-            type: "hostKeyChanged",
-            host: err.host,
-            port: err.port,
-            algorithm: err.algorithm,
-            fingerprint: err.fingerprint,
-          });
-          return fail(err.message);
-        }
-        case "secretRequired":
-        case "authFailed": {
-          // Com chave privada, senha errada não se resolve pedindo passphrase de novo.
-          if (err.kind === "authFailed" && host.auth.type !== "password") return fail(err.message);
-          const answer = await dialogs.askSecret(
-            host.label,
-            host.auth.type === "privateKey",
-            err.kind === "authFailed" || askedSecret,
-          );
-          if (!answer) return fail("Conexão cancelada.");
-          secret = answer.secret;
-          remember = answer.remember;
-          askedSecret = true;
-          continue;
-        }
-        default:
-          return fail(err.message);
-      }
     }
+    if (ended) return;
+    session.sessionId = sessionId;
+    patchPane(paneId, { status: "connected", sessionId });
+    // O terminal pode ter mudado de tamanho durante a conexão.
+    sessionsApi.resize(sessionId, session.size()).catch(() => {});
+    if (warning) notify(warning, "error");
+    const tab = findPane(paneId)?.tab;
+    if (tab?.activePaneId === paneId && tab.id === useTabs.getState().activeId) session.focus();
+    await afterConnect(paneId, pane);
+  } catch (e) {
+    const message = errorMessage(e);
+    patchPane(paneId, { status: "error", error: message });
+    session.info(`\x1b[31m${message}\x1b[0m`);
   }
-  fail("Não foi possível conectar depois de várias tentativas.");
+}
+
+/** Extras que não podem atrapalhar a sessão: sistema do servidor e histórico do shell. */
+async function afterConnect(paneId: string, pane: Pane) {
+  const session = terminalRegistry.get(paneId);
+  const id = session?.sessionId;
+  if (!session || !id || pane.target.type === "local" || pane.target.type === "serial") return;
+  const host = findHost(paneHostId(pane));
+  if (host && host.protocol !== "ssh") return;
+  if (!host?.os) await sessionsApi.detectOs(id).catch(() => {});
+  if (useSettings.getState().autocomplete) {
+    session.remoteHistory = await sessionsApi.shellHistory(id).catch(() => []);
+  }
+  if (host) await useHosts.getState().load().catch(() => {});
+}
+
+// ---- Snippets ----
+
+/** Pergunta as variáveis do snippet. `null` se o usuário cancelar. */
+export async function prepareSnippet(s: Snippet): Promise<string | null> {
+  const vars = snippetVars(s.command);
+  if (vars.length === 0) return s.command;
+  const values = await dialogs.askForm(
+    s.name,
+    vars.map((v) => ({ name: v.name, label: v.name, initial: v.initial })),
+    { submitLabel: "Continuar" },
+  );
+  return values && fillSnippet(s.command, values);
+}
+
+/** No terminal ativo (e nos outros painéis, se o broadcast estiver ligado). */
+export async function runSnippetHere(s: Snippet, execute: boolean) {
+  const { tabs, activeId } = useTabs.getState();
+  const tab = tabs.find((t) => t.id === activeId);
+  const session = tab && terminalRegistry.get(tab.activePaneId);
+  if (!session?.sessionId) {
+    useUi.getState().notify("Nenhum terminal conectado.", "error");
+    return;
+  }
+  const command = await prepareSnippet(s);
+  if (command === null) return;
+  session.input(command.replace(/\r?\n/g, "\r").trimEnd() + (execute ? "\r" : ""));
+  session.focus();
+}
+
+/** Abre os hosts escolhidos numa aba dividida e roda o snippet em cada um. */
+export async function runSnippetOnHosts(s: Snippet) {
+  const ids = await dialogs.pickHosts(`Executar "${s.name}" em`, "Executar", s.hostIds);
+  if (!ids?.length) return;
+  const command = await prepareSnippet(s);
+  if (command === null) return;
+  const hosts = ids.map(findHost).filter((h): h is Host => !!h);
+  await openTogether(hosts, s.name, command.replace(/\r?\n/g, "\r"));
+}
+
+// ---- Túneis e chaves ----
+
+export async function startTunnel(id: string) {
+  const { setStarting, refresh } = useTunnels.getState();
+  const { notify } = useUi.getState();
+  setStarting(id, true);
+  try {
+    const warning = await withAnswers((answers) => tunnelsApi.start(id, answers));
+    if (warning) notify(warning, "error");
+  } catch (e) {
+    notify(errorMessage(e), "error");
+  } finally {
+    setStarting(id, false);
+    await refresh().catch(() => {});
+  }
+}
+
+export async function stopTunnel(id: string) {
+  await tunnelsApi.stop(id).catch(() => {});
+  await useTunnels.getState().refresh();
+}
+
+/** Põe a chave pública no `authorized_keys` de um host escolhido. */
+export async function installKey(keyId: string, label: string) {
+  const ids = await dialogs.pickHosts(`Instalar "${label}" em`, "Instalar", [], true);
+  const host = findHost(ids?.[0]);
+  if (!host) return;
+  const { notify } = useUi.getState();
+  try {
+    await withAnswers((answers) => keychainApi.install(keyId, host.id, answers));
+    await useHosts.getState().load();
+    notify(`"${label}" já pode entrar em ${host.label}.`);
+  } catch (e) {
+    notify(errorMessage(e), "error");
+  }
+}
+
+/** O host tem uma senha de conta guardada, que dá para oferecer ao `sudo`? */
+export function hasSavedPassword(hostId: string | null): boolean {
+  const host = findHost(hostId);
+  if (!host) return false;
+  const auth = host.auth;
+  if (auth.type === "password") return host.hasSavedSecret;
+  if (auth.type !== "identity") return false;
+  const identity = useKeychain.getState().identities.find((i) => i.id === auth.identityId);
+  return !!identity && !identity.keyId && identity.hasPassword;
 }

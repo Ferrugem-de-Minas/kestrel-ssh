@@ -1,5 +1,5 @@
 use crate::application::ports::SecretStore;
-use crate::domain::{host::HostId, AppError, AppResult};
+use crate::domain::{AppError, AppResult};
 
 /// Guarda senhas e passphrases no cofre nativo do sistema operacional:
 /// Keychain (macOS), Credential Manager (Windows) ou Secret Service (Linux).
@@ -15,26 +15,26 @@ impl KeyringSecretStore {
         }
     }
 
-    fn entry(&self, host: &HostId) -> AppResult<keyring::Entry> {
-        keyring::Entry::new(&self.service, &format!("host:{}", host.0)).map_err(friendly)
+    fn entry(&self, key: &str) -> AppResult<keyring::Entry> {
+        keyring::Entry::new(&self.service, key).map_err(friendly)
     }
 }
 
 impl SecretStore for KeyringSecretStore {
-    fn get(&self, host: &HostId) -> AppResult<Option<String>> {
-        match self.entry(host)?.get_password() {
+    fn get(&self, key: &str) -> AppResult<Option<String>> {
+        match self.entry(key)?.get_password() {
             Ok(s) => Ok(Some(s)),
             Err(keyring::Error::NoEntry) => Ok(None),
             Err(e) => Err(friendly(e)),
         }
     }
 
-    fn set(&self, host: &HostId, secret: &str) -> AppResult<()> {
-        self.entry(host)?.set_password(secret).map_err(friendly)
+    fn set(&self, key: &str, secret: &str) -> AppResult<()> {
+        self.entry(key)?.set_password(secret).map_err(friendly)
     }
 
-    fn delete(&self, host: &HostId) -> AppResult<()> {
-        match self.entry(host)?.delete_credential() {
+    fn delete(&self, key: &str) -> AppResult<()> {
+        match self.entry(key)?.delete_credential() {
             Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
             Err(e) => Err(friendly(e)),
         }

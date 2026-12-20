@@ -1,74 +1,82 @@
-import { Terminal } from "@xterm/xterm";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { FitAddon } from "@xterm/addon-fit";
+import { SearchAddon } from "@xterm/addon-search";
+import { WebLinksAddon } from "@xterm/addon-web-links";
+import { Terminal, type ITerminalOptions } from "@xterm/xterm";
 import { sessionsApi } from "../api/sessions";
 import type { PtySize, SessionEvent } from "../api/types";
+import { decodeBase64 } from "../lib/base64";
+import { isAppShortcut } from "../lib/shortcuts";
+import { findTheme } from "../lib/terminalThemes";
+import { findHost, inherited, useHosts } from "../state/hostsStore";
+import { useHistory } from "../state/historyStore";
+import { useSettings, type Settings } from "../state/settingsStore";
+import { findPane, paneHostId } from "../state/tabsStore";
+import { InputTracker } from "./inputTracker";
+import { terminalRegistry } from "./terminalRegistry";
 
-const theme = {
-  background: "#0c1218",
-  foreground: "#dde3ea",
-  cursor: "#f2a65a",
-  cursorAccent: "#0c1218",
-  selectionBackground: "#f2a65a40",
-  black: "#1c2631",
-  red: "#f07872",
-  green: "#8fd694",
-  yellow: "#f2c66d",
-  blue: "#78b4ff",
-  magenta: "#c79bff",
-  cyan: "#7dd3c0",
-  white: "#dde3ea",
-  brightBlack: "#5f6e7d",
-  brightRed: "#ff958f",
-  brightGreen: "#abe9ae",
-  brightYellow: "#ffd98a",
-  brightBlue: "#9ccaff",
-  brightMagenta: "#dab8ff",
-  brightCyan: "#a3e8d8",
-  brightWhite: "#ffffff",
-};
+/** Opções visuais do xterm a partir das preferências. `themeId` é o tema próprio do host. */
+export function terminalOptions(s: Settings, themeId?: string | null): ITerminalOptions {
+  return {
+    theme: findTheme(themeId ?? s.terminalTheme).colors,
+    fontFamily: `"${s.fontFamily}", "JetBrains Mono Variable", Menlo, Consolas, monospace`,
+    fontSize: s.fontSize,
+    lineHeight: s.lineHeight,
+    cursorStyle: s.cursorStyle,
+    cursorBlink: s.cursorBlink,
+    scrollback: s.scrollback,
+  };
+}
 
-function decodeBase64(b64: string): Uint8Array {
-  const bin = atob(b64);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
+/** Tema do host ou do grupo dele; `null` usa o das preferências. */
+export function hostTheme(hostId: string | null): string | null {
+  const host = findHost(hostId);
+  return host ? (host.theme ?? inherited(useHosts.getState().groups, host.group, "theme")) : null;
 }
 
 /**
- * Dono de um terminal xterm.js e da sessão SSH ligada a ele.
+ * Dono de um terminal xterm.js e da sessão ligada a ele.
  * Fica fora do React: o React só empresta um <div> para ele desenhar.
  */
 export class TerminalSession {
   readonly term: Terminal;
+  readonly search = new SearchAddon();
+  readonly tracker: InputTracker;
   private fitAddon = new FitAddon();
   private resizeObserver: ResizeObserver | null = null;
   private resizeTimer: ReturnType<typeof setTimeout> | undefined;
   private mountedResolve!: () => void;
+  private unsubscribe: () => void;
   readonly mounted: Promise<void>;
   sessionId: string | null = null;
+  /** Histórico do shell remoto, para o autocompletar. */
+  remoteHistory: string[] = [];
   onEnded: ((reason: string | null, exitStatus: number | null) => void) | null = null;
+  /** A lista de sugestões pode consumir teclas antes do terminal. Devolve `true` se consumiu. */
+  onKey: ((ev: KeyboardEvent) => boolean) | null = null;
 
-  constructor() {
+  constructor(readonly paneId: string) {
     this.term = new Terminal({
-      theme,
-      fontFamily: '"JetBrains Mono Variable", "JetBrains Mono", Menlo, Consolas, monospace',
-      fontSize: 13.5,
-      lineHeight: 1.25,
+      ...terminalOptions(useSettings.getState(), this.ownTheme()),
       fontWeight: 400,
       fontWeightBold: 700,
-      cursorStyle: "bar",
       cursorWidth: 2,
-      cursorBlink: true,
-      scrollback: 10000,
       allowProposedApi: false,
     });
     this.term.loadAddon(this.fitAddon);
+    this.term.loadAddon(this.search);
+    this.term.loadAddon(
+      new WebLinksAddon((ev, url) => {
+        // Ctrl/Cmd+clique, para um clique comum não abrir o navegador sem querer.
+        if (ev.ctrlKey || ev.metaKey) openUrl(url).catch(() => {});
+      }),
+    );
     this.mounted = new Promise((r) => (this.mountedResolve = r));
-
-    // Teclas digitadas vão direto para o servidor.
-    this.term.onData((data) => {
-      if (this.sessionId) sessionsApi.write(this.sessionId, data).catch(() => {});
+    this.tracker = new InputTracker(this.term, (command) => {
+      useHistory.getState().add(command, paneHostId(findPane(paneId)?.pane));
     });
+
+    this.term.onData((data) => this.input(data));
 
     // O xterm avisa quando muda de tamanho; repassamos ao PTY remoto (com debounce).
     this.term.onResize((size) => {
@@ -78,22 +86,67 @@ export class TerminalSession {
       }, 80);
     });
 
-    // Copiar/colar estilo terminal: Ctrl+Shift+C / Ctrl+Shift+V.
+    this.term.onSelectionChange(() => {
+      if (useSettings.getState().copyOnSelect) this.copySelection();
+    });
+
     this.term.attachCustomKeyEventHandler((ev) => {
+      if (ev.type === "keydown" && this.onKey?.(ev)) {
+        ev.preventDefault();
+        return false;
+      }
+      // Atalhos do app sobem para a janela em vez de irem para o servidor.
+      if (isAppShortcut(ev)) return false;
       if (ev.type !== "keydown" || !ev.ctrlKey || !ev.shiftKey) return true;
       if (ev.code === "KeyC" && this.term.hasSelection()) {
-        navigator.clipboard.writeText(this.term.getSelection()).catch(() => {});
+        this.copySelection();
+        ev.preventDefault();
         return false;
       }
       if (ev.code === "KeyV") {
-        navigator.clipboard
-          .readText()
-          .then((t) => t && this.term.paste(t))
-          .catch(() => {});
+        this.paste();
+        ev.preventDefault();
         return false;
       }
       return true;
     });
+
+    const apply = () => this.applySettings();
+    const subs = [useSettings.subscribe(apply), useHosts.subscribe(apply)];
+    this.unsubscribe = () => subs.forEach((u) => u());
+  }
+
+  private ownTheme() {
+    return hostTheme(paneHostId(findPane(this.paneId)?.pane));
+  }
+
+  applySettings() {
+    Object.assign(this.term.options, terminalOptions(useSettings.getState(), this.ownTheme()));
+    this.fit();
+  }
+
+  copySelection() {
+    const text = this.term.getSelection();
+    if (text) navigator.clipboard.writeText(text).catch(() => {});
+  }
+
+  paste() {
+    navigator.clipboard
+      .readText()
+      .then((t) => t && this.term.paste(t))
+      .catch(() => {});
+  }
+
+  /** Texto digitado aqui. Em modo broadcast, vai para todos os painéis da aba. */
+  input(data: string) {
+    const tab = findPane(this.paneId)?.tab;
+    const targets = tab?.broadcast ? tab.panes.map((p) => terminalRegistry.get(p.id)) : [this];
+    for (const t of targets) t?.receive(data);
+  }
+
+  private receive(data: string) {
+    this.tracker.input(data);
+    if (this.sessionId) sessionsApi.write(this.sessionId, data).catch(() => {});
   }
 
   mount(el: HTMLElement) {
@@ -105,7 +158,7 @@ export class TerminalSession {
     this.resizeObserver?.disconnect();
     this.resizeObserver = new ResizeObserver(() => this.fit());
     this.resizeObserver.observe(el);
-    this.fit();
+    this.applySettings();
     this.mountedResolve();
   }
 
@@ -141,10 +194,6 @@ export class TerminalSession {
     }
   };
 
-  async send(text: string) {
-    if (this.sessionId) await sessionsApi.write(this.sessionId, text);
-  }
-
   async disconnect() {
     const id = this.sessionId;
     this.sessionId = null;
@@ -153,6 +202,7 @@ export class TerminalSession {
 
   dispose() {
     clearTimeout(this.resizeTimer);
+    this.unsubscribe();
     this.resizeObserver?.disconnect();
     this.term.dispose();
   }

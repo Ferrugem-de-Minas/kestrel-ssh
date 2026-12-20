@@ -1,17 +1,18 @@
 import { TerminalSession } from "./terminalSession";
 
-/** Terminais vivos, por id de aba. Mantidos fora do estado do React de propósito. */
+/** Terminais vivos, por id de painel. Mantidos fora do estado do React de propósito. */
 const sessions = new Map<string, TerminalSession>();
 
 export const terminalRegistry = {
-  create(tabId: string) {
-    const s = new TerminalSession();
-    sessions.set(tabId, s);
+  create(paneId: string) {
+    const s = new TerminalSession(paneId);
+    sessions.set(paneId, s);
     return s;
   },
-  get: (tabId: string) => sessions.get(tabId),
-  remove(tabId: string) {
-    sessions.get(tabId)?.dispose();
-    sessions.delete(tabId);
+  get: (paneId: string) => sessions.get(paneId),
+  all: () => [...sessions.values()],
+  remove(paneId: string) {
+    sessions.get(paneId)?.dispose();
+    sessions.delete(paneId);
   },
 };

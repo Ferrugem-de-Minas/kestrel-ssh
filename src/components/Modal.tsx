@@ -11,22 +11,43 @@ interface Props {
   icon?: IconName;
 }
 
+/** Tab dá a volta dentro do diálogo em vez de escapar para a tela de trás. */
+function keepFocusInside(e: KeyboardEvent, card: HTMLElement) {
+  const items = [...card.querySelectorAll<HTMLElement>("button, input, select, textarea")].filter(
+    (el) => !(el as HTMLButtonElement).disabled,
+  );
+  const edge = e.shiftKey ? items[0] : items[items.length - 1];
+  if (document.activeElement !== edge && card.contains(document.activeElement)) return;
+  e.preventDefault();
+  (e.shiftKey ? items[items.length - 1] : items[0])?.focus();
+}
+
 export function Modal({ title, onClose, children, footer, tone = "default", width = 440, icon }: Props) {
   const cardRef = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
 
   useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent) => {
+      // Com um diálogo sobre o outro, Esc fecha só o de cima.
+      const top = [...document.querySelectorAll(".modal")].pop();
+      if (top !== cardRef.current) return;
       if (e.key === "Escape") {
-        e.stopPropagation();
-        onClose();
+        e.stopImmediatePropagation();
+        close.current();
       }
+      if (e.key === "Tab") keepFocusInside(e, cardRef.current!);
     };
     window.addEventListener("keydown", onKey, true);
     // Foca o primeiro campo (ou botão) ao abrir.
     const first = cardRef.current?.querySelector<HTMLElement>("input, select, textarea, button.primary");
     first?.focus();
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [onClose]);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      previous?.focus();
+    };
+  }, []);
 
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
