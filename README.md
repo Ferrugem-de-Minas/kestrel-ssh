@@ -1,238 +1,242 @@
 # Kestrel
 
-Cliente SSH de desktop feito com **Tauri 2**, **Rust** e **React**. Guarda seus servidores, abre vários terminais lado a lado, copia arquivos, mantém túneis e guarda senhas e chaves só no cofre do sistema operacional.
+**English** | [Português](README.pt-BR.md)
+
+A desktop SSH client built with **Tauri 2**, **Rust** and **React**. It stores your servers, opens several terminals side by side, copies files, keeps tunnels open, and stores passwords and keys only in the operating system's vault.
+
+> The app interface is currently in Brazilian Portuguese only.
 
 ![Hosts](docs/inicio.png)
 
-## O que ele faz
+## What it does
 
-**Conectar**
+**Connect**
 
-- **SSH, Mosh, Telnet, serial e terminal local.** O Mosh usa o programa `mosh` instalado no computador e faz o login pelo `ssh` do sistema.
-- **Conexão rápida**: digite `usuario@servidor:porta` na busca ou na paleta (`Ctrl K`).
-- **Autenticação** por senha, chave, certificado, ssh-agent, teclado interativo (código de dois fatores) ou identidade compartilhada entre hosts.
-- **Saltos** por um ou mais servidores, **proxy** SOCKS5 e HTTP CONNECT, encaminhamento do ssh-agent, variáveis de ambiente e snippet ao conectar.
-- **Verificação da chave do servidor**: pede confirmação na primeira vez e bloqueia se ela mudar.
+- **SSH, Mosh, Telnet, serial and local terminal.** Mosh uses the `mosh` program installed on the computer and logs in through the system's `ssh`.
+- **Quick connect**: type `user@server:port` in the search box or the palette (`Ctrl K`).
+- **Authentication** by password, key, certificate, ssh-agent, keyboard-interactive (two-factor code) or an identity shared between hosts.
+- **Jumps** through one or more servers, SOCKS5 and HTTP CONNECT **proxies**, ssh-agent forwarding, environment variables and a snippet on connect.
+- **Server key verification**: asks for confirmation the first time and blocks the connection if the key changes.
 
-**Organizar**
+**Organize**
 
-- **Grupos e subgrupos** que emprestam usuário, autenticação, saltos, tema e variáveis aos hosts; etiquetas, favoritos, cores, notas.
-- **Conectar em todos** os hosts de um grupo de uma vez.
-- **Importar** de `~/.ssh/config`, CSV, PuTTY e MobaXterm.
-- **Chaveiro**: gerar (Ed25519, ECDSA, RSA), importar (OpenSSH, PEM, PuTTY), instalar num host e exportar chaves.
-- **Backup cifrado** com tudo dentro, para levar a outro computador.
+- **Groups and subgroups** that pass user, authentication, jumps, theme and variables on to their hosts; tags, favorites, colors, notes.
+- **Connect to all** hosts in a group at once.
+- **Import** from `~/.ssh/config`, CSV, PuTTY and MobaXterm.
+- **Keychain**: generate (Ed25519, ECDSA, RSA), import (OpenSSH, PEM, PuTTY), install on a host and export keys.
+- **Encrypted backup** with everything in it, to move to another computer.
 
-**Trabalhar**
+**Work**
 
-- **Painéis** em grade, colunas, linhas ou um por vez; **digitar em todos** ao mesmo tempo; **workspaces** que reabrem o conjunto.
-- **Sugestões** enquanto você digita (histórico, snippets e comandos comuns), inclusive a senha guardada quando o servidor a pede. Nada sai do computador.
-- **Snippets** com pacotes e variáveis (`{{nome:padrão}}`), no terminal atual ou em vários hosts.
-- **Arquivos** em dois lados (computador e servidor, ou dois servidores): arrastar, pastas inteiras, progresso, cancelar, permissões e edição de texto.
-- **Túneis** locais, remotos e SOCKS.
-- **Histórico** de conexões e gravação opcional da saída dos terminais.
-- Busca no terminal, 12 temas, app claro ou escuro, atalhos de teclado (lista em Ajustes).
+- **Panes** in a grid, columns, rows or one at a time; **type in all of them** at once; **workspaces** that reopen the whole set.
+- **Suggestions** as you type (history, snippets and common commands), including the saved password when the server asks for it. Nothing leaves the computer.
+- **Snippets** with packages and variables (`{{name:default}}`), in the current terminal or on several hosts.
+- Two-sided **files** view (computer and server, or two servers): drag and drop, whole folders, progress, cancel, permissions and text editing.
+- Local, remote and SOCKS **tunnels**.
+- Connection **history** and optional recording of terminal output.
+- Terminal search, 12 themes, light or dark app, keyboard shortcuts (listed in Settings, "Ajustes" in the app).
 
-| Terminal com painéis e sugestões | Arquivos |
+| Terminal with panes and suggestions | Files |
 | --- | --- |
-| ![Terminal](docs/terminal.png) | ![Arquivos](docs/arquivos.png) |
+| ![Terminal](docs/terminal.png) | ![Files](docs/arquivos.png) |
 
-![Túneis](docs/tuneis.png)
+![Tunnels](docs/tuneis.png)
 
-## Stack e por quê
+## Stack and why
 
-| Parte | Escolha | Motivo |
+| Part | Choice | Reason |
 | --- | --- | --- |
-| Shell do app | Tauri 2 | Binário pequeno, usa o WebView do sistema, permissões por *capabilities*. |
-| SSH | [`russh`](https://crates.io/crates/russh) 0.66 | Cliente SSH assíncrono em Rust puro (sem libssh2/OpenSSL em C), mantido ativamente, roda sobre o Tokio que o Tauri já usa. |
-| SFTP | [`russh-sftp`](https://crates.io/crates/russh-sftp) | Fala SFTP sobre um canal do próprio russh, então reaproveita a conexão da aba. |
-| Terminal local e serial | `portable-pty` e `serial2` | Cobrem os três sistemas sem código próprio por plataforma. |
-| Backup | `argon2` + `aes-gcm` | Chave derivada da senha, conteúdo cifrado e autenticado. |
-| Segredos | [`keyring`](https://crates.io/crates/keyring) 4 | Uma API para os cofres nativos dos três sistemas. |
-| Terminal | xterm.js 6 + addons fit, search e web-links | O mesmo motor de terminal do VS Code. |
-| UI | React 19 + TypeScript + Zustand | Estado simples e tipado, sem boilerplate. |
-| Build web | Vite | Rápido e é o padrão do Tauri. |
+| App shell | Tauri 2 | Small binary, uses the system WebView, permissions through *capabilities*. |
+| SSH | [`russh`](https://crates.io/crates/russh) 0.66 | Asynchronous SSH client in pure Rust (no libssh2/OpenSSL in C), actively maintained, runs on the Tokio runtime Tauri already uses. |
+| SFTP | [`russh-sftp`](https://crates.io/crates/russh-sftp) | Speaks SFTP over a russh channel, so it reuses the tab's connection. |
+| Local terminal and serial | `portable-pty` and `serial2` | Cover all three systems without custom code for each platform. |
+| Backup | `argon2` + `aes-gcm` | Key derived from the password, encrypted and authenticated content. |
+| Secrets | [`keyring`](https://crates.io/crates/keyring) 4 | One API for the native vaults of all three systems. |
+| Terminal | xterm.js 6 + fit, search and web-links addons | The same terminal engine as VS Code. |
+| UI | React 19 + TypeScript + Zustand | Simple, typed state without boilerplate. |
+| Web build | Vite | Fast, and the Tauri default. |
 
-## Arquitetura
+## Architecture
 
-O backend segue camadas no estilo *ports and adapters* (hexagonal). A regra é uma só: **as dependências apontam para dentro**. O domínio não conhece Tauri, rede, disco nem keychain.
+The backend is layered in the *ports and adapters* (hexagonal) style. There is a single rule: **dependencies point inward**. The domain knows nothing about Tauri, the network, the disk or the keychain.
 
 ```mermaid
 flowchart LR
   subgraph Frontend["Frontend (React)"]
-    UI["features/*\ncomponentes"] --> ST["state/*\nZustand"]
-    UI --> SV["services/*\nfluxo de conexão,\nterminais"]
-    SV --> API["api/*\núnico ponto que chama invoke"]
+    UI["features/*\ncomponents"] --> ST["state/*\nZustand"]
+    UI --> SV["services/*\nconnection flow,\nterminals"]
+    SV --> API["api/*\nonly place that calls invoke"]
     ST --> API
   end
 
   API -- "IPC (invoke + Channel)" --> CMD
 
   subgraph Backend["Backend (Rust)"]
-    CMD["commands/*\nadaptadores Tauri"] --> APP["application/*\ncasos de uso"]
-    APP --> DOM["domain/*\nregras puras"]
+    CMD["commands/*\nTauri adapters"] --> APP["application/*\nuse cases"]
+    APP --> DOM["domain/*\npure rules"]
     APP --> PORTS["application/ports.rs\ntraits"]
-    INFRA["infrastructure/*\nrussh · keyring · JSON · known_hosts"] -. implementa .-> PORTS
+    INFRA["infrastructure/*\nrussh · keyring · JSON · known_hosts"] -. implements .-> PORTS
     INFRA --> DOM
-    STATE["state.rs\nraiz de composição"] --> INFRA
+    STATE["state.rs\ncomposition root"] --> INFRA
     STATE --> APP
   end
 ```
 
-Versão em texto, para quem lê no terminal:
+Text version, for reading in a terminal:
 
 ```
  UI (React) ──► state / services ──► api/gateway.ts ──IPC──► commands (Tauri)
                                                                   │
                                                                   ▼
                                               application (HostService, SessionService…)
-                                                 │                       │ usa traits (ports)
+                                                 │                       │ uses traits (ports)
                                                  ▼                       ▼
                                               domain  ◄────────  infrastructure
                                          (Host, AuthMethod,     (russh, keyring, JSON,
-                                          known_host::verify)    arquivo known_hosts)
+                                          known_host::verify)    known_hosts file)
 ```
 
 ### Backend: `src-tauri/src`
 
-| Pasta | Papel | Depende de |
+| Folder | Role | Depends on |
 | --- | --- | --- |
-| `domain/` | Tipos e regras puras: `Host` e sua validação, `AuthMethod`, `AppError`, `known_host::verify` (decide *confiável / desconhecida / mudou*), ordenação de arquivos remotos. Tudo testável sem I/O. | nada |
-| `application/` | Casos de uso: `HostService` (CRUD; o segredo vai para o cofre e é apagado junto com o host), `ConnectionService` (resolve grupo, saltos e credenciais e conecta), `SessionService` (sessões vivas), `TransferService`, `TunnelService`, `KeychainService`, `LogService`, `BackupService` e os importadores em `import/`. Em `ports.rs` ficam os traits que a infraestrutura implementa. | `domain` |
-| `infrastructure/` | Adaptadores: `ssh/` (russh: conexão, saltos, proxy, agente, túneis, shell e SFTP), `terminal/` (local, serial, Telnet), `vault_cipher.rs` (backup), `secrets/` (keyring), `persistence/` (coleções JSON com escrita atômica), `known_hosts_file.rs` (formato OpenSSH). | `domain`, `application::ports` |
-| `commands/` | Comandos `#[tauri::command]` finos: convertem tipos e erros, sem regra de negócio. `sessions.rs` implementa o port `SessionSink` com um `tauri::ipc::Channel`. | `application` |
-| `state.rs` | Raiz de composição: único lugar que conhece as implementações concretas e as injeta nos serviços. | tudo |
+| `domain/` | Pure types and rules: `Host` and its validation, `AuthMethod`, `AppError`, `known_host::verify` (decides *trusted / unknown / changed*), sorting of remote files. All testable without I/O. | nothing |
+| `application/` | Use cases: `HostService` (CRUD; the secret goes to the vault and is deleted along with the host), `ConnectionService` (resolves group, jumps and credentials, then connects), `SessionService` (live sessions), `TransferService`, `TunnelService`, `KeychainService`, `LogService`, `BackupService` and the importers in `import/`. `ports.rs` holds the traits that the infrastructure implements. | `domain` |
+| `infrastructure/` | Adapters: `ssh/` (russh: connection, jumps, proxy, agent, tunnels, shell and SFTP), `terminal/` (local, serial, Telnet), `vault_cipher.rs` (backup), `secrets/` (keyring), `persistence/` (JSON collections with atomic writes), `known_hosts_file.rs` (OpenSSH format). | `domain`, `application::ports` |
+| `commands/` | Thin `#[tauri::command]` commands: they convert types and errors, with no business rules. `sessions.rs` implements the `SessionSink` port with a `tauri::ipc::Channel`. | `application` |
+| `state.rs` | Composition root: the only place that knows the concrete implementations and injects them into the services. | everything |
 
-Trocar JSON por SQLite, ou o keyring por outro cofre, é escrever uma nova implementação do trait e mudar uma linha em `state.rs`.
+Replacing JSON with SQLite, or the keyring with another vault, means writing a new implementation of the trait and changing one line in `state.rs`.
 
 ### Frontend: `src`
 
-| Pasta | Papel |
+| Folder | Role |
 | --- | --- |
-| `api/` | Camada que fala com o backend. `gateway.ts` é o único arquivo que chama `invoke` e transforma qualquer falha em `AppError` tipado. `types.ts` espelha os tipos do Rust. |
-| `state/` | Stores Zustand: hosts e grupos, chaveiro, abas e painéis (só metadados), arquivos, transferências, preferências e uma fila de diálogos que devolve `Promise`. |
-| `services/` | Casos de uso da interface. `connectFlow.ts` conduz a conexão (pede senha, mostra a chave do servidor, tenta de novo). `TerminalSession` é dono do xterm e da sessão, fora do React. |
-| `features/` | Uma pasta por tela, mais `shell/` (barra, navegação, paleta) e `editors/` (formulários da gaveta). |
-| `components/` | Peças reutilizáveis: `Modal`, `DialogHost`, menus, campos, ícones. |
+| `api/` | The layer that talks to the backend. `gateway.ts` is the only file that calls `invoke`, and it turns any failure into a typed `AppError`. `types.ts` mirrors the Rust types. |
+| `state/` | Zustand stores: hosts and groups, keychain, tabs and panes (metadata only), files, transfers, preferences and a dialog queue that returns a `Promise`. |
+| `services/` | Interface use cases. `connectFlow.ts` drives the connection (asks for the password, shows the server key, retries). `TerminalSession` owns the xterm and the session, outside React. |
+| `features/` | One folder per screen, plus `shell/` (bar, navigation, palette) and `editors/` (drawer forms). |
+| `components/` | Reusable pieces: `Modal`, `DialogHost`, menus, fields, icons. |
 
-### Como uma conexão acontece
+### How a connection happens
 
 ```mermaid
 sequenceDiagram
-  participant UI as Aba (xterm)
+  participant UI as Tab (xterm)
   participant F as connectFlow.ts
   participant B as SessionService
-  participant S as Servidor SSH
-  UI->>F: clique no host
-  F->>B: session_open(hostId, tamanho, Channel)
-  B->>S: TCP + troca de chaves
-  S-->>B: chave pública do servidor
-  alt chave desconhecida
-    B-->>F: erro hostKeyUnknown (fingerprint)
-    F->>UI: diálogo "Servidor novo"
+  participant S as SSH server
+  UI->>F: click on the host
+  F->>B: session_open(hostId, size, Channel)
+  B->>S: TCP + key exchange
+  S-->>B: server public key
+  alt unknown key
+    B-->>F: hostKeyUnknown error (fingerprint)
+    F->>UI: "New server" dialog
     F->>B: session_open(..., acceptFingerprint)
   end
-  B->>S: autentica (senha do keychain ou chave)
-  B->>S: abre canal, pede PTY xterm-256color e shell
+  B->>S: authenticates (keychain password or key)
+  B->>S: opens channel, requests xterm-256color PTY and shell
   B-->>F: sessionId
-  S-->>UI: bytes em base64 pelo Channel
-  UI->>B: teclas (session_write) e resize (session_resize)
+  S-->>UI: base64 bytes through the Channel
+  UI->>B: keys (session_write) and resize (session_resize)
 ```
 
-Detalhes que importam:
+Details that matter:
 
-- Os bytes do servidor vão em **base64** por um `Channel` exclusivo da sessão. Assim um caractere UTF-8 dividido entre dois pacotes não se quebra, e não há eventos globais competindo.
-- A impressão digital só é gravada no known_hosts se for **exatamente** a que o usuário aprovou. Se o servidor trocar a chave entre o diálogo e a nova tentativa, a conexão é recusada.
-- Se guardar a senha no cofre falhar (por exemplo, Linux sem GNOME Keyring), a conexão continua e a interface mostra um aviso.
-- Quando o shell termina (`exit`), a sessão é removida sozinha e a conexão é fechada.
+- Server bytes travel as **base64** through a `Channel` that belongs only to that session. A UTF-8 character split between two packets doesn't break, and there are no global events competing.
+- The fingerprint is only written to known_hosts if it is **exactly** the one the user approved. If the server changes its key between the dialog and the new attempt, the connection is refused.
+- If saving the password to the vault fails (for example, on Linux without GNOME Keyring), the connection continues and the interface shows a warning.
+- When the shell ends (`exit`), the session is removed automatically and the connection is closed.
 
-## Segurança
+## Security
 
-- Nenhuma senha, passphrase ou chave do chaveiro em disco: só no cofre do sistema, com o serviço `dev.kestrel.ssh`. A exceção é o backup, cifrado com a senha que você escolher.
-- A gravação de terminais vem desligada: a saída fica em disco sem cifra e pode conter segredos.
-- Encaminhar o ssh-agent deixa quem administra o servidor usar suas chaves enquanto você está conectado. Vem desligado.
-- known_hosts próprio do app, no formato do OpenSSH, sem mexer no seu `~/.ssh/known_hosts`.
-- CSP restrita em `tauri.conf.json` e *capability* mínima (`core:default`, os diálogos de arquivo e abrir links no navegador).
-- Apagar um host apaga também o segredo dele no cofre.
+- No password, passphrase or keychain key on disk: only in the system vault, under the `dev.kestrel.ssh` service. The exception is the backup, encrypted with the password you choose.
+- Terminal recording is off by default: the output is stored on disk unencrypted and may contain secrets.
+- Forwarding the ssh-agent lets whoever administers the server use your keys while you are connected. It is off by default.
+- The app has its own known_hosts, in the OpenSSH format, and doesn't touch your `~/.ssh/known_hosts`.
+- Restricted CSP in `tauri.conf.json` and a minimal *capability* (`core:default`, the file dialogs and opening links in the browser).
+- Deleting a host also deletes its secret from the vault.
 
-## Onde ficam os dados
+## Where the data is stored
 
-Na pasta de dados do app (`dev.kestrel.ssh`):
+In the app's data folder (`dev.kestrel.ssh`):
 
 - Linux: `~/.local/share/dev.kestrel.ssh/`
 - macOS: `~/Library/Application Support/dev.kestrel.ssh/`
 - Windows: `%APPDATA%\dev.kestrel.ssh\`
 
-Arquivos: `hosts.json`, `groups.json`, `keys.json`, `identities.json`, `tunnels.json`, `snippets.json`, `workspaces.json`, `history.json`, `known_hosts` e as gravações, se você as ligar.
+Files: `hosts.json`, `groups.json`, `keys.json`, `identities.json`, `tunnels.json`, `snippets.json`, `workspaces.json`, `history.json`, `known_hosts` and the recordings, if you turn them on.
 
-## Como rodar
+## Running
 
-### Pré-requisitos
+### Requirements
 
-- [Rust](https://rustup.rs) estável (1.80 ou mais novo) e Node.js 20 ou mais novo.
-- Dependências do Tauri para o seu sistema: veja <https://tauri.app/start/prerequisites/>. No Ubuntu/Debian:
+- Stable [Rust](https://rustup.rs) (1.80 or newer) and Node.js 20 or newer.
+- The Tauri dependencies for your system: see <https://tauri.app/start/prerequisites/>. On Ubuntu/Debian:
 
 ```bash
 sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
   libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev
 ```
 
-No Linux, para guardar senhas você precisa de um Secret Service ativo (GNOME Keyring ou KWallet), o que já vem na maioria dos desktops.
+On Linux, saving passwords requires an active Secret Service (GNOME Keyring or KWallet), which most desktops already include.
 
-### Desenvolvimento
+### Development
 
 ```bash
 npm install
 npm run tauri dev
 ```
 
-### Gerar o instalador
+### Building the installer
 
 ```bash
 npm run tauri build
 ```
 
-O instalador sai em `src-tauri/target/release/bundle/`. Para só o executável, sem empacotar: `npm run tauri build -- --no-bundle`.
+The installer is written to `src-tauri/target/release/bundle/`. For the executable only, without packaging: `npm run tauri build -- --no-bundle`.
 
-### Versões e atualização automática
+### Versions and automatic updates
 
-Cada push na `main` roda o workflow `.github/workflows/ci.yml`, que testa, compila, assina e
-publica uma versão nova para Linux (`.AppImage` e `.deb`) em
-[Releases](https://github.com/Ferrugem-de-Minas/kestrel-ssh/releases). Mudanças só em documentação não
-geram versão.
+Each push to `main` runs the `.github/workflows/ci.yml` workflow, which tests, builds, signs and
+publishes a new version for Linux (`.AppImage` and `.deb`) in
+[Releases](https://github.com/Ferrugem-de-Minas/kestrel-ssh/releases). Documentation-only changes don't
+produce a version.
 
-O app instalado procura versão nova ao abrir e a cada 5 minutos, baixa em segundo plano e pergunta
-antes de reiniciar. Prefira o **AppImage**: ele se atualiza sem pedir senha. O `.deb` pede a senha
-do computador a cada atualização.
+The installed app checks for a new version when it opens and every 5 minutes, downloads it in the
+background and asks before restarting. Prefer the **AppImage**: it updates without asking for a
+password. The `.deb` asks for the computer's password on each update.
 
-O número da versão é o `<maior>.<menor>` do `tauri.conf.json` mais o número da execução do workflow.
+The version number is the `<major>.<minor>` from `tauri.conf.json` plus the workflow run number.
 
-## Testes
+## Tests
 
 ```bash
 cd src-tauri
-cargo test          # testes de domínio, aplicação e infraestrutura
+cargo test          # domain, application and infrastructure tests
 cargo clippy --all-targets
 ```
 
-Há também um teste de ponta a ponta contra um servidor OpenSSH de verdade (`src-tauri/tests/ssh_integration.rs`). Ele cobre senha, chaves, identidades, ssh-agent, modo interativo, saltos, proxies, túneis, arquivos nos dois sentidos, Telnet, gravação, backup e bloqueio de chave trocada. Sem as variáveis abaixo ele é pulado:
+There is also an end-to-end test against a real OpenSSH server (`src-tauri/tests/ssh_integration.rs`). It covers passwords, keys, identities, ssh-agent, interactive mode, jumps, proxies, tunnels, files in both directions, Telnet, recording, backup and blocking of a changed key. Without the variables below it is skipped:
 
 ```bash
 KESTREL_IT_HOST=127.0.0.1 KESTREL_IT_PORT=2222 \
-KESTREL_IT_USER=usuario KESTREL_IT_PASSWORD='senha' \
-KESTREL_IT_KEY=/caminho/da/chave KESTREL_IT_KEY_PASSPHRASE='passphrase' \
+KESTREL_IT_USER=user KESTREL_IT_PASSWORD='password' \
+KESTREL_IT_KEY=/path/to/key KESTREL_IT_KEY_PASSPHRASE='passphrase' \
 KESTREL_IT_INTERACTIVE_PORT=2223 \
 cargo test --test ssh_integration -- --nocapture
 ```
 
-`KESTREL_IT_INTERACTIVE_PORT` é opcional: uma porta do sshd que só aceita o modo interativo.
+`KESTREL_IT_INTERACTIVE_PORT` is optional: an sshd port that only accepts interactive mode.
 
-## O que ainda não tem
+## Not available yet
 
-- Sincronização em nuvem, cofres de equipe e sessões compartilhadas: dependem de um servidor. O backup cifrado cobre a troca de computador.
-- Chaves em hardware (FIDO2) e biometria.
-- Importar do SecureCRT e de provedores de nuvem.
-- Linhas com hash (`|1|`) e certificados de host no known_hosts (hoje são ignorados).
+- Cloud sync, team vaults and shared sessions: they depend on a server. The encrypted backup covers moving to another computer.
+- Hardware keys (FIDO2) and biometrics.
+- Importing from SecureCRT and cloud providers.
+- Hashed lines (`|1|`) and host certificates in known_hosts (currently ignored).
 
-## Licença
+## License
 
-MIT (veja [LICENSE](LICENSE)).
+MIT (see [LICENSE](LICENSE)).
