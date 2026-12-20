@@ -50,8 +50,14 @@ impl LocalShell {
         }
         let mut child = pair.slave.spawn_command(cmd).map_err(|e| {
             AppError::validation(match command.first() {
-                Some(p) => format!("Não consegui executar o \"{p}\". Ele está instalado? ({e})"),
-                None => format!("Não consegui abrir o shell: {e}"),
+                Some(p) => crate::trf!(
+                    "Não consegui executar o \"{p}\". Ele está instalado? ({e})",
+                    "Couldn't run \"{p}\". Is it installed? ({e})"
+                ),
+                None => crate::trf!(
+                    "Não consegui abrir o shell: {e}",
+                    "Couldn't open the shell: {e}"
+                ),
             })
         })?;
         // Sem isto a leitura nunca veria o fim do processo.

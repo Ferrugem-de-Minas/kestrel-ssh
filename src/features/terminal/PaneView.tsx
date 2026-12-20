@@ -1,3 +1,4 @@
+import { tr } from "../../lib/i18n";
 import { useEffect, useRef, type CSSProperties, type MouseEvent } from "react";
 import { Icon } from "../../components/Icon";
 import { openMenu, type MenuItem } from "../../components/Menu";
@@ -22,23 +23,23 @@ interface Props {
 
 function paneMenu(session: TerminalSession, pane: Pane, tab: Tab): MenuItem[] {
   return [
-    { label: "Copiar", icon: "copy", hint: "Ctrl Shift C", disabled: !session.term.hasSelection(), onSelect: () => session.copySelection() },
-    { label: "Colar", hint: "Ctrl Shift V", onSelect: () => session.paste() },
-    { label: "Selecionar tudo", onSelect: () => session.term.selectAll() },
-    { label: "Buscar…", icon: "search", hint: "Ctrl Shift F", onSelect: () => openTerminalSearch(pane.id) },
-    { label: "Limpar a tela", onSelect: () => session.term.clear() },
+    { label: tr("Copiar", "Copy"), icon: "copy", hint: "Ctrl Shift C", disabled: !session.term.hasSelection(), onSelect: () => session.copySelection() },
+    { label: tr("Colar", "Paste"), hint: "Ctrl Shift V", onSelect: () => session.paste() },
+    { label: tr("Selecionar tudo", "Select all"), onSelect: () => session.term.selectAll() },
+    { label: tr("Buscar…", "Search…"), icon: "search", hint: "Ctrl Shift F", onSelect: () => openTerminalSearch(pane.id) },
+    { label: tr("Limpar a tela", "Clear the screen"), onSelect: () => session.term.clear() },
     "separator",
-    { label: "Dividir", icon: "split", hint: "Ctrl Shift D", onSelect: () => duplicatePane(pane.id, "split") },
-    { label: "Duplicar em nova aba", icon: "copy", onSelect: () => duplicatePane(pane.id, "tab") },
+    { label: tr("Dividir", "Split"), icon: "split", hint: "Ctrl Shift D", onSelect: () => duplicatePane(pane.id, "split") },
+    { label: tr("Duplicar em nova aba", "Duplicate in a new tab"), icon: "copy", onSelect: () => duplicatePane(pane.id, "tab") },
     {
-      label: "Mover para nova aba",
+      label: tr("Mover para nova aba", "Move to a new tab"),
       icon: "detach",
       disabled: tab.panes.length < 2,
       onSelect: () => useTabs.getState().detachPane(pane.id),
     },
-    { label: "Salvar como workspace…", icon: "grid", onSelect: () => saveWorkspace(tab) },
+    { label: tr("Salvar como workspace…", "Save as workspace…"), icon: "grid", onSelect: () => saveWorkspace(tab) },
     "separator",
-    { label: "Fechar", icon: "x", hint: "Ctrl Shift W", onSelect: () => closePane(pane.id) },
+    { label: tr("Fechar", "Close"), icon: "x", hint: "Ctrl Shift W", onSelect: () => closePane(pane.id) },
   ];
 }
 
@@ -79,7 +80,7 @@ export function PaneView({ pane, tab, active, hidden, style }: Props) {
           <span className={`dot ${pane.status}`} />
           <span className="pane-title">{pane.title}</span>
           {tab.broadcast && <Icon name="broadcast" size={13} />}
-          <button className="icon-btn" aria-label={`Fechar ${pane.title}`} title="Fechar" onClick={() => closePane(pane.id)}>
+          <button className="icon-btn" aria-label={tr(`Fechar ${pane.title}`, `Close ${pane.title}`)} title={tr("Fechar", "Close")} onClick={() => closePane(pane.id)}>
             <Icon name="x" size={12} />
           </button>
         </header>
@@ -100,12 +101,12 @@ function EndedCard({ pane }: { pane: Pane }) {
     <div className={`session-card ${failed ? "failed" : ""}`} role="status">
       <Icon name={failed ? "alert" : "plug"} size={18} />
       <div className="two-lines grow">
-        <strong>{failed ? "Não foi possível conectar" : "Sessão encerrada"}</strong>
-        <small>{failed ? (pane.error ?? "Falha na conexão") : "A conexão foi fechada."}</small>
+        <strong>{failed ? tr("Não foi possível conectar", "Couldn't connect") : tr("Sessão encerrada", "Session ended")}</strong>
+        <small>{failed ? (pane.error ?? tr("Falha na conexão", "Connection failed")) : tr("A conexão foi fechada.", "The connection was closed.")}</small>
       </div>
-      <button onClick={() => closePane(pane.id)}>Fechar</button>
+      <button onClick={() => closePane(pane.id)}>{tr("Fechar", "Close")}</button>
       <button className="primary" onClick={() => connectPane(pane.id)}>
-        <Icon name="refresh" size={14} /> Reconectar
+        <Icon name="refresh" size={14} />{tr(" Reconectar", " Reconnect")}
       </button>
     </div>
   );

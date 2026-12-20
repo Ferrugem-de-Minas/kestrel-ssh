@@ -1,3 +1,4 @@
+import { tr } from "../../lib/i18n";
 import { errorMessage } from "../../api/errors";
 import { workspacesApi } from "../../api/vault";
 import { dialogs } from "../../state/dialogsStore";
@@ -10,14 +11,14 @@ export async function saveWorkspace(tab: Tab) {
   const { notify } = useUi.getState();
   const panes = tab.panes.filter((p) => p.target.type === "host" || p.target.type === "local");
   if (panes.length === 0) {
-    notify("Só hosts salvos e terminais locais entram num workspace.", "error");
+    notify(tr("Só hosts salvos e terminais locais entram num workspace.", "Only saved hosts and local terminals can be part of a workspace."), "error");
     return;
   }
   const { workspaces, load } = useWorkspaces.getState();
-  const name = await dialogs.askText("Salvar como workspace", "Nome", tabTitle(tab));
+  const name = await dialogs.askText(tr("Salvar como workspace", "Save as workspace"), tr("Nome", "Name"), tabTitle(tab));
   if (!name) return;
   const same = workspaces.find((w) => w.name === name);
-  if (same && !(await dialogs.confirm("Substituir workspace", `Já existe "${name}". Substituir?`, { confirmLabel: "Substituir" }))) return;
+  if (same && !(await dialogs.confirm(tr("Substituir workspace", "Replace workspace"), tr(`Já existe "${name}". Substituir?`, `"${name}" already exists. Replace it?`), { confirmLabel: tr("Substituir", "Replace") }))) return;
   try {
     await workspacesApi.save({
       id: same?.id ?? "",
@@ -26,7 +27,7 @@ export async function saveWorkspace(tab: Tab) {
       panes: panes.map((p) => ({ hostId: paneHostId(p), title: p.title, command: p.command })),
     });
     await load();
-    notify(`Workspace "${name}" salvo.`);
+    notify(tr(`Workspace "${name}" salvo.`, `Workspace "${name}" saved.`));
   } catch (e) {
     notify(errorMessage(e), "error");
   }

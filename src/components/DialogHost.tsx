@@ -1,3 +1,4 @@
+import { tr } from "../lib/i18n";
 import { useState } from "react";
 import { hostAddress } from "../lib/hostColor";
 import { matches } from "../lib/format";
@@ -33,15 +34,14 @@ function DialogView({ request, answer }: { request: DialogRequest; answer: (v: u
     case "trustHostKey":
       return (
         <Modal
-          title="Servidor novo"
+          title={tr("Servidor novo", "New server")}
           icon="shield"
           width={500}
           onClose={() => answer(null)}
-          footer={<Buttons onCancel={() => answer(null)} label="Confiar e conectar" onConfirm={() => answer(true)} />}
+          footer={<Buttons onCancel={() => answer(null)} label={tr("Confiar e conectar", "Trust and connect")} onConfirm={() => answer(true)} />}
         >
           <p>
-            É a primeira conexão com <strong>{request.host}:{request.port}</strong>. Confira se a impressão digital
-            abaixo é a do servidor antes de continuar.
+            {tr("É a primeira conexão com ", "This is the first connection to ")}<strong>{request.host}:{request.port}</strong>{tr(". Confira se a impressão digital abaixo é a do servidor antes de continuar.", ". Check that the fingerprint below belongs to the server before continuing.")}
           </p>
           <Fingerprint algorithm={request.algorithm} value={request.fingerprint} />
         </Modal>
@@ -49,25 +49,23 @@ function DialogView({ request, answer }: { request: DialogRequest; answer: (v: u
     case "hostKeyChanged":
       return (
         <Modal
-          title="A chave do servidor mudou"
+          title={tr("A chave do servidor mudou", "The server key has changed")}
           tone="danger"
           icon="alert"
           width={500}
           onClose={() => answer(null)}
           footer={
             <button className="primary" onClick={() => answer(null)}>
-              Entendi
+              {tr("Entendi", "Got it")}
             </button>
           }
         >
           <p>
-            A chave apresentada por <strong>{request.host}:{request.port}</strong> é diferente da que foi guardada.
-            Isso pode ser uma reinstalação do servidor, ou alguém interceptando a conexão.
+            {tr("A chave apresentada por ", "The key presented by ")}<strong>{request.host}:{request.port}</strong>{tr(" é diferente da que foi guardada. Isso pode ser uma reinstalação do servidor, ou alguém interceptando a conexão.", " is different from the saved one. The server may have been reinstalled, or someone may be intercepting the connection.")}
           </p>
           <Fingerprint algorithm={request.algorithm} value={request.fingerprint} />
           <p className="hint">
-            A conexão foi bloqueada. Se você tem certeza de que a mudança é legítima, remova a chave antiga em
-            "Servidores conhecidos" e conecte de novo.
+            {tr("A conexão foi bloqueada. Se você tem certeza de que a mudança é legítima, remova a chave antiga em \"Servidores conhecidos\" e conecte de novo.", "The connection was blocked. If you are sure the change is legitimate, remove the old key in \"Known servers\" and connect again.")}
           </p>
         </Modal>
       );
@@ -81,7 +79,7 @@ function DialogView({ request, answer }: { request: DialogRequest; answer: (v: u
           footer={
             <Buttons
               onCancel={() => answer(null)}
-              label={request.confirmLabel ?? "Confirmar"}
+              label={request.confirmLabel ?? tr("Confirmar", "Confirm")}
               onConfirm={() => answer(true)}
               danger={request.danger}
             />
@@ -98,7 +96,7 @@ function Buttons(p: { onCancel: () => void; label: string; onConfirm?: () => voi
   return (
     <>
       <button type="button" onClick={p.onCancel}>
-        Cancelar
+        {tr("Cancelar", "Cancel")}
       </button>
       <button
         className={p.danger ? "primary danger" : "primary"}
@@ -125,14 +123,14 @@ function Fingerprint({ algorithm, value }: { algorithm: string; value: string })
 function SecretDialog({ request, answer }: Props<"secret">) {
   const [text, setText] = useState("");
   const [remember, setRemember] = useState(true);
-  const what = request.isPassphrase ? "passphrase da chave" : "senha";
+  const what = request.isPassphrase ? tr("passphrase da chave", "key passphrase") : tr("senha", "password");
   const cancel = () => answer(null);
   return (
     <Modal
-      title={request.retry ? `Tente de novo: ${what}` : `Digite a ${what}`}
+      title={request.retry ? tr(`Tente de novo: ${what}`, `Try again: ${what}`) : tr(`Digite a ${what}`, `Enter the ${what}`)}
       icon="lock"
       onClose={cancel}
-      footer={<Buttons onCancel={cancel} label="Conectar" form="secret-form" />}
+      footer={<Buttons onCancel={cancel} label={tr("Conectar", "Connect")} form="secret-form" />}
     >
       <form
         id="secret-form"
@@ -144,15 +142,15 @@ function SecretDialog({ request, answer }: Props<"secret">) {
       >
         {request.retry && (
           <p className="form-error">
-            {request.isPassphrase ? "Essa passphrase não abriu a chave." : "O servidor recusou a última tentativa."}
+            {request.isPassphrase ? tr("Essa passphrase não abriu a chave.", "That passphrase didn't unlock the key.") : tr("O servidor recusou a última tentativa.", "The server refused the last attempt.")}
           </p>
         )}
-        <Field label={`${request.isPassphrase ? "Passphrase" : "Senha"} para ${request.hostLabel}`}>
+        <Field label={tr(`${request.isPassphrase ? "Passphrase" : "Senha"} para ${request.hostLabel}`, `${request.isPassphrase ? "Passphrase" : "Password"} for ${request.hostLabel}`)}>
           <input type="password" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} />
         </Field>
         <label className="check">
           <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-          Guardar no cofre do sistema
+          {tr("Guardar no cofre do sistema", "Save in the system vault")}
         </label>
       </form>
     </Modal>
@@ -218,7 +216,7 @@ function PickHostsDialog({ request, answer }: Props<"pickHosts">) {
         />
       }
     >
-      <SearchInput value={filter} onChange={setFilter} placeholder="Filtrar por nome, grupo ou etiqueta" />
+      <SearchInput value={filter} onChange={setFilter} placeholder={tr("Filtrar por nome, grupo ou etiqueta", "Filter by name, group or tag")} />
       <ul className="pick-list">
         {visible.map((h) => (
           <li key={h.id}>
@@ -237,7 +235,7 @@ function PickHostsDialog({ request, answer }: Props<"pickHosts">) {
             </label>
           </li>
         ))}
-        {visible.length === 0 && <li className="none">Nenhum host encontrado.</li>}
+        {visible.length === 0 && <li className="none">{tr("Nenhum host encontrado.", "No hosts found.")}</li>}
       </ul>
     </Modal>
   );

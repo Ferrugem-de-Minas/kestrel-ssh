@@ -1,3 +1,4 @@
+import { tr } from "../lib/i18n";
 import { listen } from "@tauri-apps/api/event";
 import { errorMessage, toAppError, type AppError } from "../api/errors";
 import { keychainApi } from "../api/keychain";
@@ -46,7 +47,7 @@ async function resolveProblem(err: AppError, answers: ConnectAnswers): Promise<b
       const ok = await useDialogs
         .getState()
         .request<boolean | null>({ type: "trustHostKey", host, port, algorithm, fingerprint });
-      if (!ok) throw cancelled("Conexão cancelada: a chave do servidor não foi aprovada.");
+      if (!ok) throw cancelled(tr("Conexão cancelada: a chave do servidor não foi aprovada.", "Connection canceled: the server key was not approved."));
       answers.acceptFingerprints.push(fingerprint);
       return true;
     }
@@ -62,7 +63,7 @@ async function resolveProblem(err: AppError, answers: ConnectAnswers): Promise<b
       const isPassphrase = err.kind === "secretRequired" && err.passphrase;
       const retry = err.kind === "authFailed" || err.hostId in answers.secrets;
       const answer = await dialogs.askSecret(err.label, isPassphrase, retry);
-      if (!answer) throw cancelled("Conexão cancelada.");
+      if (!answer) throw cancelled(tr("Conexão cancelada.", "Connection canceled."));
       answers.secrets[err.hostId] = { value: answer.secret, remember: answer.remember };
       return true;
     }
@@ -75,9 +76,9 @@ async function resolveProblem(err: AppError, answers: ConnectAnswers): Promise<b
 export function listenAuthPrompts() {
   return listen<AuthPrompt>("auth-prompt", async ({ payload: p }) => {
     const r = await dialogs.askForm(
-      p.title || "O servidor pede uma confirmação",
-      p.fields.map((f, i) => ({ name: String(i), label: f.label.replace(/:\s*$/, "") || "Resposta", secret: !f.echo })),
-      { message: [p.host, p.instructions].filter(Boolean).join("\n"), submitLabel: "Continuar" },
+      p.title || tr("O servidor pede uma confirmação", "The server asks for confirmation"),
+      p.fields.map((f, i) => ({ name: String(i), label: f.label.replace(/:\s*$/, "") || tr("Resposta", "Answer"), secret: !f.echo })),
+      { message: [p.host, p.instructions].filter(Boolean).join("\n"), submitLabel: tr("Continuar", "Continue") },
     );
     await sessionsApi.answerPrompt(p.id, r ? p.fields.map((_, i) => r[i] ?? "") : null).catch(() => {});
   });
@@ -101,7 +102,7 @@ function openPanes(panes: Pane[], extra?: Partial<Pick<Tab, "name" | "layout">>)
 export const openHost = (host: Host, command: string | null = null) =>
   openPanes([newPane({ type: "host", hostId: host.id }, host.label, command)]);
 
-export const openLocal = () => openPanes([newPane({ type: "local" }, "Terminal local")]);
+export const openLocal = () => openPanes([newPane({ type: "local" }, tr("Terminal local", "Local terminal"))]);
 
 export const openSerial = (path: string, baudRate: number) =>
   openPanes([newPane({ type: "serial", path, baudRate }, path.split("/").pop() ?? path)]);
@@ -120,10 +121,10 @@ export function openWorkspace(w: WorkspaceTemplate) {
     const host = findHost(p.hostId);
     if (p.hostId && !host) return [];
     const target: SessionTarget = host ? { type: "host", hostId: host.id } : { type: "local" };
-    return [newPane(target, p.title ?? host?.label ?? "Terminal local", p.command)];
+    return [newPane(target, p.title ?? host?.label ?? tr("Terminal local", "Local terminal"), p.command)];
   });
   if (panes.length < w.panes.length) {
-    useUi.getState().notify("Alguns hosts deste workspace não existem mais e foram ignorados.", "error");
+    useUi.getState().notify(tr("Alguns hosts deste workspace não existem mais e foram ignorados.", "Some hosts in this workspace no longer exist and were skipped."), "error");
   }
   if (panes.length) return openPanes(panes, { name: w.name, layout: w.layout });
 }
@@ -159,11 +160,11 @@ export async function closeTab(tab: Tab) {
   const live = tab.panes.filter((p) => p.status === "connected").length;
   if (live && useSettings.getState().confirmClose) {
     const ok = await dialogs.confirm(
-      "Fechar a aba",
+      tr("Fechar a aba", "Close the tab"),
       live === 1
-        ? `"${tabTitle(tab)}" ainda está conectado. O que estiver rodando nele será interrompido.`
-        : `${live} terminais ainda estão conectados. O que estiver rodando neles será interrompido.`,
-      { confirmLabel: "Fechar" },
+        ? tr(`"${tabTitle(tab)}" ainda está conectado. O que estiver rodando nele será interrompido.`, `"${tabTitle(tab)}" is still connected. Whatever is running in it will be interrupted.`)
+        : tr(`${live} terminais ainda estão conectados. O que estiver rodando neles será interrompido.`, `${live} terminals are still connected. Whatever is running in them will be interrupted.`),
+      { confirmLabel: tr("Fechar", "Close") },
     );
     if (!ok) return;
   }
@@ -178,7 +179,7 @@ export async function connectPane(paneId: string) {
   const { notify } = useUi.getState();
   patchPane(paneId, { status: "connecting", error: null });
   session.tracker.reset();
-  if (pane.target.type !== "local") session.info(`Conectando a ${pane.title}…`);
+  if (pane.target.type !== "local") session.info(tr(`Conectando a ${pane.title}…`, `Connecting to ${pane.title}…`));
 
   session.onEnded = (reason, exitStatus) => {
     patchPane(paneId, { status: "closed", sessionId: null });
@@ -187,8 +188,8 @@ export async function connectPane(paneId: string) {
       closePane(paneId);
       return;
     }
-    const detail = reason ?? (exitStatus != null ? `código ${exitStatus}` : "");
-    session.info(`\r\nSessão encerrada${detail ? ` (${detail})` : ""}.`);
+    const detail = reason ?? (exitStatus != null ? tr(`código ${exitStatus}`, `code ${exitStatus}`) : "");
+    session.info(tr(`\r\nSessão encerrada${detail ? ` (${detail})` : ""}.`, `\r\nSession ended${detail ? ` (${detail})` : ""}.`));
   };
 
   // Se o shell terminar antes de `open` responder, o fim não pode ser esquecido.
@@ -254,7 +255,7 @@ export async function prepareSnippet(s: Snippet): Promise<string | null> {
   const values = await dialogs.askForm(
     s.name,
     vars.map((v) => ({ name: v.name, label: v.name, initial: v.initial })),
-    { submitLabel: "Continuar" },
+    { submitLabel: tr("Continuar", "Continue") },
   );
   return values && fillSnippet(s.command, values);
 }
@@ -265,7 +266,7 @@ export async function runSnippetHere(s: Snippet, execute: boolean) {
   const tab = tabs.find((t) => t.id === activeId);
   const session = tab && terminalRegistry.get(tab.activePaneId);
   if (!session?.sessionId) {
-    useUi.getState().notify("Nenhum terminal conectado.", "error");
+    useUi.getState().notify(tr("Nenhum terminal conectado.", "No connected terminals."), "error");
     return;
   }
   const command = await prepareSnippet(s);
@@ -276,7 +277,7 @@ export async function runSnippetHere(s: Snippet, execute: boolean) {
 
 /** Abre os hosts escolhidos numa aba dividida e roda o snippet em cada um. */
 export async function runSnippetOnHosts(s: Snippet) {
-  const ids = await dialogs.pickHosts(`Executar "${s.name}" em`, "Executar", s.hostIds);
+  const ids = await dialogs.pickHosts(tr(`Executar "${s.name}" em`, `Run "${s.name}" on`), tr("Executar", "Run"), s.hostIds);
   if (!ids?.length) return;
   const command = await prepareSnippet(s);
   if (command === null) return;
@@ -308,14 +309,14 @@ export async function stopTunnel(id: string) {
 
 /** Põe a chave pública no `authorized_keys` de um host escolhido. */
 export async function installKey(keyId: string, label: string) {
-  const ids = await dialogs.pickHosts(`Instalar "${label}" em`, "Instalar", [], true);
+  const ids = await dialogs.pickHosts(tr(`Instalar "${label}" em`, `Install "${label}" on`), tr("Instalar", "Install"), [], true);
   const host = findHost(ids?.[0]);
   if (!host) return;
   const { notify } = useUi.getState();
   try {
     await withAnswers((answers) => keychainApi.install(keyId, host.id, answers));
     await useHosts.getState().load();
-    notify(`"${label}" já pode entrar em ${host.label}.`);
+    notify(tr(`"${label}" já pode entrar em ${host.label}.`, `"${label}" can now log in to ${host.label}.`));
   } catch (e) {
     notify(errorMessage(e), "error");
   }

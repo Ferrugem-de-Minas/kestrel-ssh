@@ -1,3 +1,4 @@
+import { tr } from "../../lib/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { sessionsApi } from "../../api/sessions";
 import { Icon, type IconName } from "../../components/Icon";
@@ -64,7 +65,7 @@ export function Suggestions({ session, hostId }: { session: TerminalSession; hos
       if (line) {
         items = suggest(line, hostId, useHistory.getState().items, session.remoteHistory, useSnippets.getState().snippets);
       } else if (session.tracker.atPasswordPrompt() && hasSavedPassword(hostId)) {
-        items = [{ kind: "password", text: "Digitar a senha guardada deste host" }];
+        items = [{ kind: "password", text: tr("Digitar a senha guardada deste host", "Type this host's saved password") }];
       }
       const key = line ?? "";
       if (dismissed.current !== key) dismissed.current = null;
@@ -105,7 +106,7 @@ export function Suggestions({ session, hostId }: { session: TerminalSession; hos
   if (!state) return null;
   const { left, top, bottom } = state;
   return (
-    <div className="suggestions" style={{ left, top, bottom, maxWidth: WIDTH }} role="listbox" aria-label="Sugestões">
+    <div className="suggestions" style={{ left, top, bottom, maxWidth: WIDTH }} role="listbox" aria-label={tr("Sugestões", "Suggestions")}>
       {state.items.map((s, i) => (
         <button
           key={s.kind + s.text}
@@ -122,7 +123,7 @@ export function Suggestions({ session, hostId }: { session: TerminalSession; hos
         </button>
       ))}
       <div className="suggestions-hint">
-        <kbd>↓</kbd> escolher <kbd>Enter</kbd> usar <kbd>Esc</kbd> fechar
+        <kbd>↓</kbd>{tr(" escolher ", " choose ")}<kbd>Enter</kbd>{tr(" usar ", " use ")}<kbd>Esc</kbd>{tr(" fechar", " close")}
       </div>
     </div>
   );

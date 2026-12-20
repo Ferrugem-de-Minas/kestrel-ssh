@@ -1,3 +1,4 @@
+import { tr } from "../../lib/i18n";
 import { errorMessage } from "../../api/errors";
 import type { WorkspaceTemplate } from "../../api/types";
 import { workspacesApi } from "../../api/vault";
@@ -21,9 +22,9 @@ export function WorkspacesPage() {
   const hosts = useHosts((s) => s.hosts);
 
   const create = async () => {
-    const ids = await dialogs.pickHosts("Hosts do workspace", "Continuar");
+    const ids = await dialogs.pickHosts(tr("Hosts do workspace", "Workspace hosts"), tr("Continuar", "Continue"));
     if (!ids?.length) return;
-    const name = await dialogs.askText("Novo workspace", "Nome");
+    const name = await dialogs.askText(tr("Novo workspace", "New workspace"), tr("Nome", "Name"));
     if (!name) return;
     const panes = ids.map((hostId) => ({ hostId, title: findHost(hostId)?.label ?? null, command: null }));
     await apply(workspacesApi.save({ id: "", name, layout: "grid", panes }));
@@ -31,14 +32,14 @@ export function WorkspacesPage() {
 
   return (
     <>
-      <PageHeader title="Workspaces" hint="Vários terminais que se abrem juntos, lado a lado.">
+      <PageHeader title="Workspaces" hint={tr("Vários terminais que se abrem juntos, lado a lado.", "Several terminals that open together, side by side.")}>
         <button className="primary" disabled={hosts.length === 0} onClick={create}>
-          <Icon name="plus" size={15} /> Novo workspace
+          <Icon name="plus" size={15} />{tr(" Novo workspace", " New workspace")}
         </button>
       </PageHeader>
       {workspaces.length === 0 && (
-        <Empty icon="grid" title="Nenhum workspace ainda">
-          <p>Escolha os hosts aqui, ou divida um terminal e use "Salvar como workspace" no menu da aba.</p>
+        <Empty icon="grid" title={tr("Nenhum workspace ainda", "No workspaces yet")}>
+          <p>{tr("Escolha os hosts aqui, ou divida um terminal e use \"Salvar como workspace\" no menu da aba.", "Choose the hosts here, or split a terminal and use \"Save as workspace\" in the tab menu.")}</p>
         </Empty>
       )}
       <div className="cards">
@@ -52,35 +53,35 @@ export function WorkspacesPage() {
 
 function WorkspaceCard({ workspace: w }: { workspace: WorkspaceTemplate }) {
   const rename = async () => {
-    const name = await dialogs.askText("Renomear workspace", "Nome", w.name);
+    const name = await dialogs.askText(tr("Renomear workspace", "Rename workspace"), tr("Nome", "Name"), w.name);
     if (name) await apply(workspacesApi.save({ ...w, name }));
   };
   const commands = async () => {
     const r = await dialogs.askForm(
-      "Comandos ao abrir",
+      tr("Comandos ao abrir", "Commands on open"),
       w.panes.map((p, i) => ({
         name: String(i),
-        label: p.title ?? "Terminal local",
+        label: p.title ?? tr("Terminal local", "Local terminal"),
         initial: p.command ?? "",
-        placeholder: "ex.: cd /var/www && git status",
+        placeholder: tr("ex.: cd /var/www && git status", "e.g. cd /var/www && git status"),
       })),
-      { submitLabel: "Salvar" },
+      { submitLabel: tr("Salvar", "Save") },
     );
     if (r) await apply(workspacesApi.save({ ...w, panes: w.panes.map((p, i) => ({ ...p, command: r[i].trim() || null })) }));
   };
   const remove = async () => {
-    const ok = await dialogs.confirm("Apagar workspace", `Apagar "${w.name}"? Os hosts continuam salvos.`, {
+    const ok = await dialogs.confirm(tr("Apagar workspace", "Delete workspace"), tr(`Apagar "${w.name}"? Os hosts continuam salvos.`, `Delete "${w.name}"? Its hosts stay saved.`), {
       danger: true,
-      confirmLabel: "Apagar",
+      confirmLabel: tr("Apagar", "Delete"),
     });
     if (ok) await apply(workspacesApi.remove(w.id));
   };
   const items = (): MenuItem[] => [
-    { label: "Abrir", icon: "terminal", onSelect: () => openWorkspace(w) },
-    { label: "Renomear…", icon: "edit", onSelect: rename },
-    { label: "Comandos ao abrir…", icon: "bolt", onSelect: commands },
+    { label: tr("Abrir", "Open"), icon: "terminal", onSelect: () => openWorkspace(w) },
+    { label: tr("Renomear…", "Rename…"), icon: "edit", onSelect: rename },
+    { label: tr("Comandos ao abrir…", "Commands on open…"), icon: "bolt", onSelect: commands },
     "separator",
-    { label: "Apagar", icon: "trash", danger: true, onSelect: remove },
+    { label: tr("Apagar", "Delete"), icon: "trash", danger: true, onSelect: remove },
   ];
   const shown = w.panes.slice(0, 9);
   return (
@@ -93,10 +94,10 @@ function WorkspaceCard({ workspace: w }: { workspace: WorkspaceTemplate }) {
         </span>
         <span className="two-lines">
           <strong>{w.name}</strong>
-          <small title={w.panes.map((p) => p.title).join(", ")}>{plural(w.panes.length, "terminal", "terminais")}</small>
+          <small title={w.panes.map((p) => p.title).join(", ")}>{plural(w.panes.length, "terminal", tr("terminais", "terminals"))}</small>
         </span>
       </button>
-      <MoreButton label={`Opções de ${w.name}`} items={items} />
+      <MoreButton label={tr(`Opções de ${w.name}`, `Options for ${w.name}`)} items={items} />
     </div>
   );
 }

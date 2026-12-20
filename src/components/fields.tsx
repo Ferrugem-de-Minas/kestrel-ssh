@@ -1,3 +1,4 @@
+import { tr } from "../lib/i18n";
 import { useState, type ReactNode } from "react";
 import { Icon, type IconName } from "./Icon";
 
@@ -112,7 +113,7 @@ export function TagInput({ value, onChange, known }: { value: string[]; onChange
       {value.map((t) => (
         <span key={t} className="tag">
           {t}
-          <button type="button" aria-label={`Tirar ${t}`} onClick={() => onChange(value.filter((x) => x !== t))}>
+          <button type="button" aria-label={tr(`Tirar ${t}`, `Remove ${t}`)} onClick={() => onChange(value.filter((x) => x !== t))}>
             <Icon name="x" size={10} />
           </button>
         </span>

@@ -1,3 +1,4 @@
+import { tr } from "../../lib/i18n";
 import { useEffect, useState, type CSSProperties } from "react";
 import { Icon, type IconName } from "../../components/Icon";
 import { Logo } from "../../components/Logo";
@@ -12,10 +13,10 @@ import { useUi } from "../../state/uiStore";
 import { saveWorkspace } from "../workspaces/saveWorkspace";
 
 const statusLabel: Record<PaneStatus, string> = {
-  connecting: "Conectando",
-  connected: "Conectado",
-  closed: "Desconectado",
-  error: "Erro",
+  connecting: tr("Conectando", "Connecting"),
+  connected: tr("Conectado", "Connected"),
+  closed: tr("Desconectado", "Disconnected"),
+  error: tr("Erro", "Error"),
 };
 
 /** O pior estado entre os painéis é o que merece atenção. */
@@ -44,16 +45,16 @@ export function TopBar() {
   return (
     <header className="topbar">
       <Logo size={24} />
-      <nav className="places" aria-label="Seções">
+      <nav className="places" aria-label={tr("Seções", "Sections")}>
         <button className={view.kind === "vault" ? "on" : ""} onClick={() => go("hosts")}>
-          Cofre
+          {tr("Cofre", "Vault")}
         </button>
         <button className={view.kind === "files" ? "on" : ""} onClick={() => show({ kind: "files" })}>
-          Arquivos
-          {transferring && <span className="dot connecting" aria-label="Transferindo" />}
+          {tr("Arquivos", "Files")}
+          {transferring && <span className="dot connecting" aria-label={tr("Transferindo", "Transferring")} />}
         </button>
       </nav>
-      <div className="tabs" role="tablist" aria-label="Terminais abertos">
+      <div className="tabs" role="tablist" aria-label={tr("Terminais abertos", "Open terminals")}>
         {tabs.map((t, i) => (
           <TabButton
             key={t.id}
@@ -68,13 +69,13 @@ export function TopBar() {
             }}
           />
         ))}
-        <button className="icon-btn tab-new" onClick={(e) => openMenuBelow(e, newTabItems())} title="Novo terminal" aria-label="Novo terminal">
+        <button className="icon-btn tab-new" onClick={(e) => openMenuBelow(e, newTabItems())} title={tr("Novo terminal", "New terminal")} aria-label={tr("Novo terminal", "New terminal")}>
           <Icon name="plus" size={15} />
         </button>
       </div>
-      <button className="palette-button" onClick={() => openPalette(true)} title="Paleta de comandos (Ctrl Shift P)">
+      <button className="palette-button" onClick={() => openPalette(true)} title={tr("Paleta de comandos (Ctrl Shift P)", "Command palette (Ctrl Shift P)")}>
         <Icon name="search" size={14} />
-        <span>Buscar</span>
+        <span>{tr("Buscar", "Search")}</span>
         <kbd>Ctrl K</kbd>
       </button>
     </header>
@@ -84,9 +85,9 @@ export function TopBar() {
 function newTabItems(): MenuItem[] {
   const ui = useUi.getState();
   return [
-    { label: "Terminal local", icon: "laptop", hint: "Ctrl Shift T", onSelect: openLocal },
-    { label: "Conectar a um host…", icon: "server", hint: "Ctrl Shift P", onSelect: () => ui.openPalette(true) },
-    { label: "Abrir um workspace…", icon: "grid", onSelect: () => ui.go("workspaces") },
+    { label: tr("Terminal local", "Local terminal"), icon: "laptop", hint: "Ctrl Shift T", onSelect: openLocal },
+    { label: tr("Conectar a um host…", "Connect to a host…"), icon: "server", hint: "Ctrl Shift P", onSelect: () => ui.openPalette(true) },
+    { label: tr("Abrir um workspace…", "Open a workspace…"), icon: "grid", onSelect: () => ui.go("workspaces") },
   ];
 }
 
@@ -111,27 +112,27 @@ function TabButton({ tab, active, dragging, onSelect, onGrab, onEnter }: TabButt
     const other = tabs.find((t) => t.id === activeId && t.id !== tab.id);
     return [
       {
-        label: "Renomear…",
+        label: tr("Renomear…", "Rename…"),
         icon: "edit",
         onSelect: async () => {
-          const r = await dialogs.askForm("Renomear aba", [{ name: "name", label: "Nome", initial: title }]);
+          const r = await dialogs.askForm(tr("Renomear aba", "Rename tab"), [{ name: "name", label: tr("Nome", "Name"), initial: title }]);
           if (r) patchTab(tab.id, { name: r.name.trim() || null });
         },
       },
-      { label: "Duplicar", icon: "copy", onSelect: () => duplicatePane(pane.id, "tab") },
+      { label: tr("Duplicar", "Duplicate"), icon: "copy", onSelect: () => duplicatePane(pane.id, "tab") },
       ...(other
-        ? [{ label: `Juntar a "${tabTitle(other)}"`, icon: "split" as const, onSelect: () => mergeTab(tab.id, other.id) }]
+        ? [{ label: tr(`Juntar a "${tabTitle(other)}"`, `Merge into "${tabTitle(other)}"`), icon: "split" as const, onSelect: () => mergeTab(tab.id, other.id) }]
         : []),
-      { label: "Salvar como workspace…", icon: "grid", onSelect: () => saveWorkspace(tab) },
+      { label: tr("Salvar como workspace…", "Save as workspace…"), icon: "grid", onSelect: () => saveWorkspace(tab) },
       "separator",
       {
-        label: "Fechar as outras",
+        label: tr("Fechar as outras", "Close the others"),
         disabled: tabs.length < 2,
         onSelect: async () => {
           for (const t of tabs) if (t.id !== tab.id) await closeTab(t);
         },
       },
-      { label: "Fechar", icon: "x", onSelect: () => closeTab(tab) },
+      { label: tr("Fechar", "Close"), icon: "x", onSelect: () => closeTab(tab) },
     ];
   };
 
@@ -156,7 +157,7 @@ function TabButton({ tab, active, dragging, onSelect, onGrab, onEnter }: TabButt
       {tab.panes.length > 1 && <span className="count">{tab.panes.length}</span>}
       <button
         className="tab-close"
-        aria-label={`Fechar ${title}`}
+        aria-label={tr(`Fechar ${title}`, `Close ${title}`)}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => {
           e.stopPropagation();

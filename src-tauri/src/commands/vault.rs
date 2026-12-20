@@ -17,7 +17,12 @@ use crate::state::AppState;
 
 fn read(path: &str) -> Result<Vec<u8>, AppError> {
     let path = expand_home(path);
-    std::fs::read(&path).map_err(|e| AppError::validation(format!("Não consegui ler {path}: {e}")))
+    std::fs::read(&path).map_err(|e| {
+        AppError::validation(crate::trf!(
+            "Não consegui ler {path}: {e}",
+            "Couldn't read {path}: {e}"
+        ))
+    })
 }
 
 #[tauri::command(async)]

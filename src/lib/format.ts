@@ -1,3 +1,5 @@
+import { locale, tr } from "./i18n";
+
 export function formatSize(n: number) {
   if (n < 1024) return `${n} B`;
   const units = ["KB", "MB", "GB", "TB"];
@@ -7,7 +9,8 @@ export function formatSize(n: number) {
     v /= 1024;
     i++;
   }
-  return `${v.toFixed(v < 10 ? 1 : 0).replace(".", ",")} ${units[i]}`;
+  const text = v.toFixed(v < 10 ? 1 : 0);
+  return `${tr(text.replace(".", ","), text)} ${units[i]}`;
 }
 
 /** Recente vira hora ou "há 3 d"; antigo vira data. */
@@ -15,9 +18,9 @@ export function formatDate(seconds: number | null) {
   if (!seconds) return "";
   const d = new Date(seconds * 1000);
   const days = Math.floor((Date.now() - d.getTime()) / 86_400_000);
-  if (days < 1) return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  if (days < 7) return `há ${days} d`;
-  return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: days > 300 ? "2-digit" : undefined });
+  if (days < 1) return d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  if (days < 7) return tr(`há ${days} d`, `${days} d ago`);
+  return d.toLocaleDateString(locale, { day: "2-digit", month: "short", year: days > 300 ? "2-digit" : undefined });
 }
 
 export function formatDuration(seconds: number) {

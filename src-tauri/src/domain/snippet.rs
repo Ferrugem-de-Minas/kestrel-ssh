@@ -35,10 +35,16 @@ impl SnippetDraft {
     pub fn into_snippet(self, id: Option<String>) -> AppResult<Snippet> {
         let name = self.name.trim().to_string();
         if name.is_empty() {
-            return Err(AppError::validation("Dê um nome ao snippet"));
+            return Err(AppError::validation(crate::i18n::tr(
+                "Dê um nome ao snippet",
+                "Give the snippet a name",
+            )));
         }
         if self.command.trim().is_empty() {
-            return Err(AppError::validation("O comando não pode ficar vazio"));
+            return Err(AppError::validation(crate::i18n::tr(
+                "O comando não pode ficar vazio",
+                "The command can't be empty",
+            )));
         }
         Ok(Snippet {
             id: id.unwrap_or_else(|| Uuid::new_v4().to_string()),

@@ -22,12 +22,16 @@ impl WorkspaceService {
     pub fn save(&self, mut w: WorkspaceTemplate) -> AppResult<WorkspaceTemplate> {
         w.name = w.name.trim().to_string();
         if w.name.is_empty() {
-            return Err(AppError::validation("Dê um nome ao workspace"));
+            return Err(AppError::validation(crate::i18n::tr(
+                "Dê um nome ao workspace",
+                "Give the workspace a name",
+            )));
         }
         if w.panes.is_empty() {
-            return Err(AppError::validation(
+            return Err(AppError::validation(crate::i18n::tr(
                 "O workspace precisa de ao menos um terminal",
-            ));
+                "The workspace needs at least one terminal",
+            )));
         }
         if w.id.is_empty() {
             w.id = uuid::Uuid::new_v4().to_string();

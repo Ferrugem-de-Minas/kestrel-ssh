@@ -4,6 +4,8 @@
 
 Cliente SSH de desktop feito com **Tauri 2**, **Rust** e **React**. Guarda seus servidores, abre vários terminais lado a lado, copia arquivos, mantém túneis e guarda senhas e chaves só no cofre do sistema operacional.
 
+A interface segue o idioma do sistema: português ou inglês.
+
 ![Hosts](docs/inicio.png)
 
 ## O que ele faz

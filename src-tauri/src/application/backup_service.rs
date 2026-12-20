@@ -79,8 +79,9 @@ impl BackupService {
 
     pub fn export(&self, password: &str, settings: Value) -> AppResult<String> {
         if password.chars().count() < MIN_PASSWORD {
-            return Err(AppError::validation(format!(
-                "Use uma senha de ao menos {MIN_PASSWORD} caracteres no backup"
+            return Err(AppError::validation(crate::trf!(
+                "Use uma senha de ao menos {MIN_PASSWORD} caracteres no backup",
+                "Use a password of at least {MIN_PASSWORD} characters for the backup"
             )));
         }
         let r = &self.repos;
@@ -138,9 +139,10 @@ impl BackupService {
         let plain = self.cipher.open(password, sealed)?;
         let vault: Vault = parse(&plain)?;
         if vault.version > VERSION {
-            return Err(AppError::validation(
+            return Err(AppError::validation(crate::i18n::tr(
                 "Este backup foi feito por uma versão mais nova do Kestrel. Atualize o app.",
-            ));
+                "This backup was made by a newer version of Kestrel. Update the app.",
+            )));
         }
         // Segredos primeiro: se o cofre falhar, nada fica apontando para o vazio.
         for (name, value) in &vault.secrets {
@@ -167,7 +169,12 @@ impl BackupService {
 }
 
 fn parse<T: DeserializeOwned>(bytes: &[u8]) -> AppResult<T> {
-    serde_json::from_slice(bytes).map_err(|e| AppError::validation(format!("Backup ilegível: {e}")))
+    serde_json::from_slice(bytes).map_err(|e| {
+        AppError::validation(crate::trf!(
+            "Backup ilegível: {e}",
+            "Unreadable backup: {e}"
+        ))
+    })
 }
 
 fn put_all<T: Entity>(repo: &Arc<dyn Repository<T>>, items: Vec<T>) -> AppResult<()> {

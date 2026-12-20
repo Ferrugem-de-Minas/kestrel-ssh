@@ -74,11 +74,20 @@ pub async fn local(
 ) -> AppResult<LocalForward> {
     let listener = TcpListener::bind((address, port)).await.map_err(|e| {
         AppError::ssh(match e.kind() {
-            io::ErrorKind::AddrInUse => format!("A porta {port} já está em uso neste computador"),
+            io::ErrorKind::AddrInUse => crate::trf!(
+                "A porta {port} já está em uso neste computador",
+                "Port {port} is already in use on this computer"
+            ),
             io::ErrorKind::PermissionDenied => {
-                format!("Sem permissão para abrir a porta {port}. Use uma acima de 1023.")
+                crate::trf!(
+                    "Sem permissão para abrir a porta {port}. Use uma acima de 1023.",
+                    "No permission to open port {port}. Use one above 1023."
+                )
             }
-            _ => format!("Não consegui abrir {address}:{port}: {e}"),
+            _ => crate::trf!(
+                "Não consegui abrir {address}:{port}: {e}",
+                "Couldn't open {address}:{port}: {e}"
+            ),
         })
     })?;
     let count = Arc::new(AtomicUsize::new(0));
@@ -213,8 +222,8 @@ pub async fn remote(
         count,
     };
     handle.tcpip_forward(address, port as u32).await.map_err(|_| {
-        AppError::ssh(format!(
-            "O servidor recusou abrir a porta {port}. Ela pode estar em uso, ou o servidor não permite encaminhamento."
+        AppError::ssh(crate::trf!(
+            "O servidor recusou abrir a porta {port}. Ela pode estar em uso, ou o servidor não permite encaminhamento.", "The server refused to open port {port}. It may be in use, or the server may not allow forwarding."
         ))
     })?;
     Ok(guard)

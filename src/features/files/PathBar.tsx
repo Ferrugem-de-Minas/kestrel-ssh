@@ -1,3 +1,4 @@
+import { tr } from "../../lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../../components/Icon";
 
@@ -33,7 +34,7 @@ export function PathBar({ path, onGo }: { path: string; onGo: (path: string) => 
           name="path"
           className="path-input"
           defaultValue={path}
-          aria-label="Caminho"
+          aria-label={tr("Caminho", "Path")}
           spellCheck={false}
           autoFocus
           onFocus={(e) => e.target.select()}
@@ -45,7 +46,7 @@ export function PathBar({ path, onGo }: { path: string; onGo: (path: string) => 
   }
   const all = crumbs(path);
   return (
-    <nav ref={nav} className="crumbs grow" aria-label="Caminho" onDoubleClick={() => setTyping(true)}>
+    <nav ref={nav} className="crumbs grow" aria-label={tr("Caminho", "Path")} onDoubleClick={() => setTyping(true)}>
       {all.map(([label, full], i) => (
         <span key={full}>
           {i > 1 && <Icon name="chevron" size={11} />}
@@ -54,7 +55,7 @@ export function PathBar({ path, onGo }: { path: string; onGo: (path: string) => 
           </button>
         </span>
       ))}
-      <button className="icon-btn" aria-label="Digitar o caminho" title="Digitar o caminho" onClick={() => setTyping(true)}>
+      <button className="icon-btn" aria-label={tr("Digitar o caminho", "Type the path")} title={tr("Digitar o caminho", "Type the path")} onClick={() => setTyping(true)}>
         <Icon name="pencil" size={12} />
       </button>
     </nav>

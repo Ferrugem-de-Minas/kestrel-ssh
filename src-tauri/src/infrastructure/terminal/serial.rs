@@ -36,10 +36,10 @@ impl SerialShell {
     pub fn start(path: &str, baud_rate: u32, sink: Arc<dyn SessionSink>) -> AppResult<Self> {
         let mut port = SerialPort::open(path, baud_rate).map_err(|e| {
             AppError::validation(match e.kind() {
-                ErrorKind::PermissionDenied => format!(
-                    "Sem permissão para usar {path}. No Linux, entre no grupo \"dialout\" e faça login de novo."
+                ErrorKind::PermissionDenied => crate::trf!(
+                    "Sem permissão para usar {path}. No Linux, entre no grupo \"dialout\" e faça login de novo.", "No permission to use {path}. On Linux, join the \"dialout\" group and log in again."
                 ),
-                _ => format!("Não consegui abrir {path}: {e}"),
+                _ => crate::trf!("Não consegui abrir {path}: {e}", "Couldn't open {path}: {e}"),
             })
         })?;
         port.set_read_timeout(Duration::from_millis(200))

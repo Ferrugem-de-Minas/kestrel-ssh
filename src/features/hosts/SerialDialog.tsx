@@ -1,3 +1,4 @@
+import { tr } from "../../lib/i18n";
 import { useEffect, useState } from "react";
 import { errorMessage } from "../../api/errors";
 import { sessionsApi } from "../../api/sessions";
@@ -26,14 +27,14 @@ export function SerialDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal
-      title="Conexão serial"
+      title={tr("Conexão serial", "Serial connection")}
       icon="plug"
       onClose={onClose}
       footer={
         <>
-          <button onClick={onClose}>Cancelar</button>
+          <button onClick={onClose}>{tr("Cancelar", "Cancel")}</button>
           <button className="primary" form="serial-form" type="submit" disabled={!path.trim()}>
-            Conectar
+            {tr("Conectar", "Connect")}
           </button>
         </>
       }
@@ -47,7 +48,7 @@ export function SerialDialog({ onClose }: { onClose: () => void }) {
           openSerial(path.trim(), Number(rate));
         }}
       >
-        <Field label="Porta" hint={ports.length === 0 ? "Nenhuma porta encontrada. Você pode digitar o caminho." : undefined}>
+        <Field label={tr("Porta", "Port")} hint={ports.length === 0 ? tr("Nenhuma porta encontrada. Você pode digitar o caminho.", "No ports found. You can type the path.") : undefined}>
           <input value={path} onChange={(e) => setPath(e.target.value)} list="serial-ports" placeholder="/dev/ttyUSB0" />
           <datalist id="serial-ports">
             {ports.map((p) => (
@@ -55,7 +56,7 @@ export function SerialDialog({ onClose }: { onClose: () => void }) {
             ))}
           </datalist>
         </Field>
-        <Field label="Velocidade (baud)">
+        <Field label={tr("Velocidade (baud)", "Speed (baud)")}>
           <Select value={rate} onChange={setRate} options={rates.map((r) => ({ value: String(r), label: String(r) }))} />
         </Field>
         {error && <p className="form-error">{error}</p>}

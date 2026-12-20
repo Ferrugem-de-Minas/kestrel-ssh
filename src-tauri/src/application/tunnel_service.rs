@@ -82,7 +82,7 @@ impl TunnelService {
         let tunnel = self
             .repo
             .get(id)?
-            .ok_or_else(|| AppError::not_found("túnel"))?;
+            .ok_or_else(|| AppError::not_found(crate::i18n::tr("túnel", "tunnel")))?;
         let host = self.hosts.resolved(&HostId(tunnel.host_id.clone()))?;
         let connected = self.connections.connect(&host, answers).await?;
         let connection = connected.connection;
@@ -122,7 +122,14 @@ impl TunnelService {
                     Some(r) if r.run == run => {
                         if r.connection.is_closed() {
                             s.running.remove(&id);
-                            s.errors.insert(id, "A conexão com o servidor caiu".into());
+                            s.errors.insert(
+                                id,
+                                crate::i18n::tr(
+                                    "A conexão com o servidor caiu",
+                                    "The connection to the server dropped",
+                                )
+                                .into(),
+                            );
                             return;
                         }
                     }

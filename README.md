@@ -4,7 +4,7 @@
 
 A desktop SSH client built with **Tauri 2**, **Rust** and **React**. It stores your servers, opens several terminals side by side, copies files, keeps tunnels open, and stores passwords and keys only in the operating system's vault.
 
-> The app interface is currently in Brazilian Portuguese only.
+The interface follows the system language: Portuguese or English. The screenshots are in Portuguese.
 
 ![Hosts](docs/inicio.png)
 
@@ -34,7 +34,7 @@ A desktop SSH client built with **Tauri 2**, **Rust** and **React**. It stores y
 - Two-sided **files** view (computer and server, or two servers): drag and drop, whole folders, progress, cancel, permissions and text editing.
 - Local, remote and SOCKS **tunnels**.
 - Connection **history** and optional recording of terminal output.
-- Terminal search, 12 themes, light or dark app, keyboard shortcuts (listed in Settings, "Ajustes" in the app).
+- Terminal search, 12 themes, light or dark app, keyboard shortcuts (listed in Settings).
 
 | Terminal with panes and suggestions | Files |
 | --- | --- |

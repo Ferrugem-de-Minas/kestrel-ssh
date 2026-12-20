@@ -1,3 +1,4 @@
+import { tr } from "../lib/i18n";
 import { create } from "zustand";
 import { toAppError } from "../api/errors";
 import { filesApi } from "../api/files";
@@ -35,15 +36,15 @@ export interface Place {
 export async function transfer(from: Place, paths: string[], to: Place, destDir: string): Promise<boolean> {
   const id = crypto.randomUUID();
   const { patch } = useTransfers.getState();
-  const title = paths.length === 1 ? baseName(paths[0]) : `${baseName(paths[0])} e mais ${paths.length - 1}`;
+  const title = paths.length === 1 ? baseName(paths[0]) : tr(`${baseName(paths[0])} e mais ${paths.length - 1}`, `${baseName(paths[0])} and ${paths.length - 1} more`);
   const entry: Transfer = { id, title, route: `${from.name} → ${to.name}`, status: "running", progress: null, error: null };
   useTransfers.setState((s) => ({ transfers: [entry, ...s.transfers].slice(0, 50) }));
   const notify = useUi.getState().notify;
   try {
     const r = await filesApi.transfer(id, from.endpoint, paths, to.endpoint, destDir, (progress) => patch(id, { progress }));
     patch(id, { status: "done" });
-    const skipped = r.skipped ? ` ${plural(r.skipped, "item ignorado", "itens ignorados")} (links para pastas).` : "";
-    notify(`${title}: ${plural(r.files, "arquivo copiado", "arquivos copiados")}.${skipped}`);
+    const skipped = r.skipped ? tr(` ${plural(r.skipped, "item ignorado", "itens ignorados")} (links para pastas).`, ` ${plural(r.skipped, "item skipped", "items skipped")} (links to folders).`) : "";
+    notify(`${title}: ${plural(r.files, tr("arquivo copiado", "file copied"), tr("arquivos copiados", "files copied"))}.${skipped}`);
     return true;
   } catch (e) {
     const err = toAppError(e);

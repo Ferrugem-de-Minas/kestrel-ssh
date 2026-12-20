@@ -1,10 +1,11 @@
+import { tr } from "../../lib/i18n";
 import { terminalThemes, type TerminalTheme } from "../../lib/terminalThemes";
 import { useSettings } from "../../state/settingsStore";
 
 export function ThemePicker() {
   const { terminalTheme, set } = useSettings();
   return (
-    <div className="themes" role="radiogroup" aria-label="Tema do terminal">
+    <div className="themes" role="radiogroup" aria-label={tr("Tema do terminal", "Terminal theme")}>
       {terminalThemes.map((t) => (
         <button key={t.id} type="button" role="radio" aria-checked={t.id === terminalTheme} className="theme" onClick={() => set({ terminalTheme: t.id })}>
           <ThemePreview theme={t} />

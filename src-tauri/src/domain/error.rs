@@ -13,16 +13,31 @@ pub enum AppError {
     #[error("{message}")]
     Validation { message: String },
 
-    #[error("Não encontrado: {what}")]
+    #[error("{}: {what}", crate::i18n::tr("Não encontrado", "Not found"))]
     NotFound { what: String },
 
-    #[error("Falha ao gravar ou ler dados: {message}")]
+    #[error(
+        "{}: {message}",
+        crate::i18n::tr("Falha ao gravar ou ler dados", "Couldn't save or read data")
+    )]
     Storage { message: String },
 
-    #[error("Falha no cofre de credenciais do sistema: {message}")]
+    #[error(
+        "{}: {message}",
+        crate::i18n::tr(
+            "Falha no cofre de credenciais do sistema",
+            "System credential vault error"
+        )
+    )]
     Secret { message: String },
 
-    #[error("Este host precisa de uma senha ou passphrase")]
+    #[error(
+        "{}",
+        crate::i18n::tr(
+            "Este host precisa de uma senha ou passphrase",
+            "This host needs a password or passphrase"
+        )
+    )]
     SecretRequired {
         host_id: String,
         label: String,
@@ -30,7 +45,13 @@ pub enum AppError {
         passphrase: bool,
     },
 
-    #[error("Autenticação recusada pelo servidor")]
+    #[error(
+        "{}",
+        crate::i18n::tr(
+            "Autenticação recusada pelo servidor",
+            "Authentication refused by the server"
+        )
+    )]
     AuthFailed {
         host_id: String,
         label: String,
@@ -38,10 +59,13 @@ pub enum AppError {
         with_password: bool,
     },
 
-    #[error("Cancelado")]
+    #[error("{}", crate::i18n::tr("Cancelado", "Canceled"))]
     Cancelled,
 
-    #[error("Chave do servidor desconhecida: {fingerprint}")]
+    #[error(
+        "{}: {fingerprint}",
+        crate::i18n::tr("Chave do servidor desconhecida", "Unknown server key")
+    )]
     HostKeyUnknown {
         host: String,
         port: u16,
@@ -49,7 +73,14 @@ pub enum AppError {
         fingerprint: String,
     },
 
-    #[error("A chave do servidor MUDOU ({fingerprint}). Possível ataque man-in-the-middle.")]
+    #[error(
+        "{} ({fingerprint}). {}",
+        crate::i18n::tr("A chave do servidor MUDOU", "The server key HAS CHANGED"),
+        crate::i18n::tr(
+            "Possível ataque man-in-the-middle.",
+            "Possible man-in-the-middle attack."
+        )
+    )]
     HostKeyChanged {
         host: String,
         port: u16,
@@ -57,13 +88,16 @@ pub enum AppError {
         fingerprint: String,
     },
 
-    #[error("Erro de SSH: {message}")]
+    #[error("{}: {message}", crate::i18n::tr("Erro de SSH", "SSH error"))]
     Ssh { message: String },
 
-    #[error("Erro de SFTP: {message}")]
+    #[error("{}: {message}", crate::i18n::tr("Erro de SFTP", "SFTP error"))]
     Sftp { message: String },
 
-    #[error("Sessão não encontrada: {session_id}")]
+    #[error(
+        "{}: {session_id}",
+        crate::i18n::tr("Sessão não encontrada", "Session not found")
+    )]
     SessionNotFound { session_id: String },
 }
 

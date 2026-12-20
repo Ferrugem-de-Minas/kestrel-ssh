@@ -34,21 +34,28 @@ impl Tunnel {
         self.target_host = self.target_host.trim().to_string();
         self.label = self.label.trim().to_string();
         if self.host_id.is_empty() {
-            return Err(AppError::validation("Escolha o servidor do túnel"));
+            return Err(AppError::validation(crate::i18n::tr(
+                "Escolha o servidor do túnel",
+                "Choose the tunnel's server",
+            )));
         }
         if self.bind_address.is_empty() {
             self.bind_address = "127.0.0.1".into();
         }
         if self.bind_port == 0 {
-            return Err(AppError::validation("Informe a porta de entrada"));
+            return Err(AppError::validation(crate::i18n::tr(
+                "Informe a porta de entrada",
+                "Enter the listening port",
+            )));
         }
         if self.kind == TunnelKind::Dynamic {
             self.target_host = String::new();
             self.target_port = 0;
         } else if self.target_host.is_empty() || self.target_port == 0 {
-            return Err(AppError::validation(
+            return Err(AppError::validation(crate::i18n::tr(
                 "Informe o endereço e a porta de destino",
-            ));
+                "Enter the destination address and port",
+            )));
         }
         if self.label.is_empty() {
             self.label = match self.kind {

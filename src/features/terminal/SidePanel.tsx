@@ -1,3 +1,4 @@
+import { locale, tr } from "../../lib/i18n";
 import { useState } from "react";
 import { HostAvatar } from "../../components/HostAvatar";
 import { Icon } from "../../components/Icon";
@@ -16,7 +17,7 @@ import { TransferList } from "../files/TransferList";
 import { ThemePicker } from "../settings/ThemePicker";
 import { byPackage, snippetItems } from "../snippets/SnippetsPage";
 
-const titles = { files: "Arquivos", snippets: "Snippets", history: "Comandos", appearance: "Aparência" } as const;
+const titles = { files: tr("Arquivos", "Files"), snippets: "Snippets", history: tr("Comandos", "Commands"), appearance: tr("Aparência", "Appearance") } as const;
 
 export function SidePanel() {
   const { panel, togglePanel } = useUi();
@@ -26,7 +27,7 @@ export function SidePanel() {
     <aside className="side-panel" aria-label={titles[panel]}>
       <header className="drawer-header">
         <h2>{titles[panel]}</h2>
-        <button className="icon-btn" onClick={() => togglePanel(panel)} aria-label="Fechar painel">
+        <button className="icon-btn" onClick={() => togglePanel(panel)} aria-label={tr("Fechar painel", "Close panel")}>
           <Icon name="x" size={14} />
         </button>
       </header>
@@ -41,9 +42,9 @@ export function SidePanel() {
 function PanelFiles() {
   const pane = useActivePane();
   const host = findHost(paneHostId(pane));
-  if (pane?.status !== "connected" || !pane.sessionId) return <p className="none">Conecte o terminal para ver os arquivos.</p>;
+  if (pane?.status !== "connected" || !pane.sessionId) return <p className="none">{tr("Conecte o terminal para ver os arquivos.", "Connect the terminal to see the files.")}</p>;
   if (pane.target.type === "serial" || (host && host.protocol !== "ssh")) {
-    return <p className="none">Este tipo de conexão não tem arquivos. Para um host mosh, use a tela Arquivos.</p>;
+    return <p className="none">{tr("Este tipo de conexão não tem arquivos. Para um host mosh, use a tela Arquivos.", "This type of connection has no files. For a mosh host, use the Files screen.")}</p>;
   }
   return (
     <>
@@ -64,8 +65,8 @@ function PanelSnippets() {
   return (
     <div className="drawer-body">
       <div className="row">
-        <SearchInput value={filter} onChange={setFilter} placeholder="Buscar snippet" />
-        <button className="icon-btn" aria-label="Novo snippet" title="Novo snippet" onClick={create}>
+        <SearchInput value={filter} onChange={setFilter} placeholder={tr("Buscar snippet", "Search snippets")} />
+        <button className="icon-btn" aria-label={tr("Novo snippet", "New snippet")} title={tr("Novo snippet", "New snippet")} onClick={create}>
           <Icon name="plus" size={16} />
         </button>
       </div>
@@ -74,18 +75,18 @@ function PanelSnippets() {
           {pkg && <h3 className="section-title">{pkg}</h3>}
           {list.map((s) => (
             <div key={s.id} className="command-row" onContextMenu={(e) => openMenu(e, snippetItems(s))}>
-              <button className="command-main" title="Executar" onClick={() => runSnippetHere(s, true)}>
+              <button className="command-main" title={tr("Executar", "Run")} onClick={() => runSnippetHere(s, true)}>
                 <strong>{s.name}</strong>
                 <code>{s.command}</code>
               </button>
-              <button className="icon-btn" title="Colar sem executar" aria-label={`Colar ${s.name}`} onClick={() => runSnippetHere(s, false)}>
+              <button className="icon-btn" title={tr("Colar sem executar", "Paste without running")} aria-label={tr(`Colar ${s.name}`, `Paste ${s.name}`)} onClick={() => runSnippetHere(s, false)}>
                 <Icon name="arrowLeft" size={14} />
               </button>
             </div>
           ))}
         </section>
       ))}
-      {snippets.length === 0 && <p className="none">Nenhum snippet ainda.</p>}
+      {snippets.length === 0 && <p className="none">{tr("Nenhum snippet ainda.", "No snippets yet.")}</p>}
     </div>
   );
 }
@@ -104,23 +105,23 @@ function PanelHistory() {
   };
   return (
     <div className="drawer-body">
-      <SearchInput value={filter} onChange={setFilter} placeholder="Buscar comando" />
+      <SearchInput value={filter} onChange={setFilter} placeholder={tr("Buscar comando", "Search commands")} />
       <label className="check">
         <input type="checkbox" checked={onlyHere} onChange={(e) => setOnlyHere(e.target.checked)} />
-        Só deste host
+        {tr("Só deste host", "Only from this host")}
       </label>
       {visible.map((i) => {
         const host = onlyHere ? undefined : findHost(i.hostId);
         return (
           <div key={`${i.hostId}-${i.command}`} className="command-row">
-            <button className="command-main" title="Colar no terminal" onClick={() => paste(i.command)}>
+            <button className="command-main" title={tr("Colar no terminal", "Paste in the terminal")} onClick={() => paste(i.command)}>
               <code>{i.command}</code>
             </button>
             {host && <HostAvatar host={host} size={20} />}
           </div>
         );
       })}
-      {visible.length === 0 && <p className="none">Os comandos que você digitar aparecem aqui.</p>}
+      {visible.length === 0 && <p className="none">{tr("Os comandos que você digitar aparecem aqui.", "The commands you type appear here.")}</p>}
     </div>
   );
 }
@@ -130,20 +131,20 @@ function PanelAppearance() {
   return (
     <div className="drawer-body stack">
       <div className="row between">
-        <span>Tamanho da fonte</span>
+        <span>{tr("Tamanho da fonte", "Font size")}</span>
         <span className="stepper">
-          <button className="icon-btn" aria-label="Diminuir" onClick={() => set({ fontSize: Math.max(8, fontSize - 1) })}>
+          <button className="icon-btn" aria-label={tr("Diminuir", "Decrease")} onClick={() => set({ fontSize: Math.max(8, fontSize - 1) })}>
             −
           </button>
-          <output>{fontSize.toLocaleString("pt-BR")}</output>
-          <button className="icon-btn" aria-label="Aumentar" onClick={() => set({ fontSize: Math.min(32, fontSize + 1) })}>
+          <output>{fontSize.toLocaleString(locale)}</output>
+          <button className="icon-btn" aria-label={tr("Aumentar", "Increase")} onClick={() => set({ fontSize: Math.min(32, fontSize + 1) })}>
             +
           </button>
         </span>
       </div>
       <ThemePicker />
       <button className="link self-start" onClick={() => useUi.getState().go("settings")}>
-        Todos os ajustes
+        {tr("Todos os ajustes", "All settings")}
       </button>
     </div>
   );

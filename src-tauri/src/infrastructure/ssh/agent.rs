@@ -15,8 +15,8 @@ use crate::domain::{AppError, AppResult};
 pub type LocalAgent = Box<dyn AgentStream + Send + Unpin>;
 
 fn unavailable(e: impl std::fmt::Display) -> AppError {
-    AppError::validation(format!(
-        "Não encontrei um ssh-agent em execução ({e}). Inicie o agente ou escolha outra autenticação."
+    AppError::validation(crate::trf!(
+        "Não encontrei um ssh-agent em execução ({e}). Inicie o agente ou escolha outra autenticação.", "Couldn't find a running ssh-agent ({e}). Start the agent or choose another authentication method."
     ))
 }
 
@@ -45,9 +45,10 @@ pub async fn authenticate(handle: &mut SshHandle, user: &str) -> AppResult<AuthR
     let mut agent = AgentClient::connect(connect().await?);
     let identities = agent.request_identities().await.map_err(unavailable)?;
     if identities.is_empty() {
-        return Err(AppError::validation(
+        return Err(AppError::validation(crate::i18n::tr(
             "O ssh-agent está vazio. Adicione uma chave com `ssh-add`.",
-        ));
+            "The ssh-agent is empty. Add a key with `ssh-add`.",
+        )));
     }
     let mut last = AuthResult::Failure {
         remaining_methods: MethodSet::empty(),

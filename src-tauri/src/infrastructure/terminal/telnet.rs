@@ -155,7 +155,12 @@ impl TelnetShell {
         let connecting = TcpStream::connect((host, port));
         let stream = tokio::time::timeout(Duration::from_secs(15), connecting)
             .await
-            .map_err(|_| AppError::ssh(format!("Tempo esgotado ao conectar em {host}:{port}")))?
+            .map_err(|_| {
+                AppError::ssh(crate::trf!(
+                    "Tempo esgotado ao conectar em {host}:{port}",
+                    "Timed out connecting to {host}:{port}"
+                ))
+            })?
             .map_err(|e| AppError::ssh(format!("{host}:{port}: {e}")))?;
         let _ = stream.set_nodelay(true);
         let (mut read, write) = stream.into_split();

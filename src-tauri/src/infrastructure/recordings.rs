@@ -15,7 +15,10 @@ impl RecordingDir {
 
     fn path(&self, id: &str) -> AppResult<PathBuf> {
         if id.is_empty() || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
-            return Err(AppError::validation("Identificador inválido"));
+            return Err(AppError::validation(crate::i18n::tr(
+                "Identificador inválido",
+                "Invalid identifier",
+            )));
         }
         Ok(self.dir.join(format!("{id}.log")))
     }

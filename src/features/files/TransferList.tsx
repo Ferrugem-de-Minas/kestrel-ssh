@@ -1,3 +1,4 @@
+import { tr } from "../../lib/i18n";
 import { filesApi } from "../../api/files";
 import { Icon } from "../../components/Icon";
 import { formatSize } from "../../lib/format";
@@ -8,11 +9,11 @@ export function TransferList() {
   const { transfers, clear } = useTransfers();
   if (transfers.length === 0) return null;
   return (
-    <section className="transfers" aria-label="Transferências">
+    <section className="transfers" aria-label={tr("Transferências", "Transfers")}>
       <header>
-        <h3>Transferências</h3>
+        <h3>{tr("Transferências", "Transfers")}</h3>
         <button className="ghost small" onClick={clear}>
-          Limpar terminadas
+          {tr("Limpar terminadas", "Clear finished")}
         </button>
       </header>
       <ul>
@@ -25,10 +26,10 @@ export function TransferList() {
 }
 
 function detailOf({ status, error, progress: p }: Transfer) {
-  if (status === "done") return "Concluída";
-  if (status === "cancelled") return "Cancelada";
+  if (status === "done") return tr("Concluída", "Done");
+  if (status === "cancelled") return tr("Cancelada", "Canceled");
   if (status === "error") return error;
-  if (!p) return "Preparando…";
+  if (!p) return tr("Preparando…", "Preparing…");
   const files = p.filesTotal > 1 ? ` · ${p.filesDone}/${p.filesTotal} arquivos` : "";
   return `${formatSize(p.transferred)} de ${formatSize(p.total)}${files}`;
 }
@@ -46,7 +47,7 @@ function Row({ transfer: t }: { transfer: Transfer }) {
         {running && <progress value={t.progress?.total ? t.progress.transferred / t.progress.total : 0} max={1} aria-label={t.title} />}
       </span>
       {running && (
-        <button className="icon-btn" aria-label={`Cancelar ${t.title}`} title="Cancelar" onClick={() => filesApi.cancel(t.id)}>
+        <button className="icon-btn" aria-label={tr(`Cancelar ${t.title}`, `Cancel ${t.title}`)} title={tr("Cancelar", "Cancel")} onClick={() => filesApi.cancel(t.id)}>
           <Icon name="x" size={13} />
         </button>
       )}

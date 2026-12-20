@@ -85,7 +85,10 @@ impl FileSystem for LocalFs {
     async fn rename(&self, from: &str, to: &str) -> AppResult<()> {
         // O `rename` do sistema apagaria o destino sem avisar; o do SFTP recusa.
         if fs::symlink_metadata(Path::new(to)).await.is_ok() {
-            return Err(AppError::validation("Já existe um item com esse nome"));
+            return Err(AppError::validation(crate::i18n::tr(
+                "Já existe um item com esse nome",
+                "An item with this name already exists",
+            )));
         }
         fs::rename(from, to).await.map_err(AppError::storage)
     }

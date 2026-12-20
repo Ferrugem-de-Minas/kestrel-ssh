@@ -27,9 +27,10 @@ pub fn parse(text: &str) -> AppResult<Vec<Candidate>> {
         "endereco",
     ])
     .ok_or_else(|| {
-        AppError::validation(
+        AppError::validation(crate::i18n::tr(
             "O CSV precisa de um cabeçalho com a coluna \"Hostname/IP\" (ou \"hostname\")",
-        )
+            "The CSV needs a header with the \"Hostname/IP\" (or \"hostname\") column",
+        ))
     })?;
     let label = col(&["label", "name", "nome"]);
     let group = col(&["groups", "group", "grupo"]);

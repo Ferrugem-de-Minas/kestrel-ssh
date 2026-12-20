@@ -1,3 +1,4 @@
+import { tr } from "../../lib/i18n";
 import { useState } from "react";
 import type { AuthMethod, HostDraft, Protocol, Proxy } from "../../api/types";
 import { Field, Section, Segmented, Select, TagInput, Toggle } from "../../components/fields";
@@ -48,7 +49,7 @@ export function HostEditor({ id, group = null }: { id?: string; group?: string |
     const draft: HostDraft = {
       ...d,
       port: parsePort(port),
-      proxy: proxy && { ...proxy, port: parsePort(proxyPort, "A porta do proxy") },
+      proxy: proxy && { ...proxy, port: parsePort(proxyPort, tr("A porta do proxy", "The proxy port")) },
     };
     const saved = await save(
       host?.id ?? null,
@@ -56,20 +57,20 @@ export function HostEditor({ id, group = null }: { id?: string; group?: string |
       secretChange(secret, keepSecret && hasSecret && !telnet),
       secretChange(proxySecret, !!proxy),
     );
-    return host ? `"${saved.label}" foi atualizado.` : `"${saved.label}" foi adicionado.`;
+    return host ? tr(`"${saved.label}" foi atualizado.`, `"${saved.label}" was updated.`) : tr(`"${saved.label}" foi adicionado.`, `"${saved.label}" was added.`);
   };
 
   return (
     <EditorForm
-      title={host ? "Editar host" : "Novo host"}
+      title={host ? tr("Editar host", "Edit host") : tr("Novo host", "New host")}
       onSubmit={submit}
       extra={
         <button
           type="button"
           className={`icon-btn ${d.favorite ? "starred" : ""}`}
           aria-pressed={d.favorite}
-          aria-label="Favorito"
-          title="Favorito"
+          aria-label={tr("Favorito", "Favorite")}
+          title={tr("Favorito", "Favorite")}
           onClick={() => set({ favorite: !d.favorite })}
         >
           <Icon name="star" size={15} filled={d.favorite} />
@@ -77,7 +78,7 @@ export function HostEditor({ id, group = null }: { id?: string; group?: string |
       }
     >
       <Segmented
-        label="Protocolo"
+        label={tr("Protocolo", "Protocol")}
         value={d.protocol}
         onChange={(protocol) => {
           if (port === defaultPort[d.protocol]) setPort(defaultPort[protocol]);
@@ -91,34 +92,33 @@ export function HostEditor({ id, group = null }: { id?: string; group?: string |
       />
       {d.protocol === "mosh" && (
         <p className="hint">
-          Usa o programa mosh deste computador e do servidor. O login do terminal é feito pelo ssh do sistema; senha, chave
-          do chaveiro e saltos salvos aqui valem só para os arquivos.
+          {tr("Usa o programa mosh deste computador e do servidor. O login do terminal é feito pelo ssh do sistema; senha, chave do chaveiro e saltos salvos aqui valem só para os arquivos.", "Uses the mosh program on this computer and on the server. The terminal login goes through the system's ssh; the password, keychain key and jumps saved here only apply to files.")}
         </p>
       )}
-      {telnet && <p className="hint">Telnet não cifra nada, nem a senha. Use só em rede confiável.</p>}
+      {telnet && <p className="hint">{tr("Telnet não cifra nada, nem a senha. Use só em rede confiável.", "Telnet doesn't encrypt anything, not even the password. Use it only on a trusted network.")}</p>}
 
       <div className="field-pair">
-        <Field label="Endereço">
+        <Field label={tr("Endereço", "Address")}>
           <input
             autoFocus={!host}
             value={d.hostname}
-            placeholder="servidor.exemplo.com"
+            placeholder={tr("servidor.exemplo.com", "server.example.com")}
             autoCapitalize="off"
             spellCheck={false}
             required
             onChange={(e) => set({ hostname: e.target.value })}
           />
         </Field>
-        <Field label="Porta">
+        <Field label={tr("Porta", "Port")}>
           <input value={port} inputMode="numeric" onChange={(e) => setPort(e.target.value)} />
         </Field>
       </div>
-      <Field label="Nome">
-        <input value={d.label} placeholder="Opcional" onChange={(e) => set({ label: e.target.value })} />
+      <Field label={tr("Nome", "Name")}>
+        <input value={d.label} placeholder={tr("Opcional", "Optional")} onChange={(e) => set({ label: e.target.value })} />
       </Field>
       {!telnet && (
         <>
-          <Field label="Usuário">
+          <Field label={tr("Usuário", "Username")}>
             <input
               value={d.username}
               placeholder={inheritedUser ? `${inheritedUser} (herdado)` : "root"}
@@ -130,34 +130,34 @@ export function HostEditor({ id, group = null }: { id?: string; group?: string |
           <AuthFields value={auth} onChange={(a) => a && set({ auth: a })} types={d.group ? [...authTypes, "inherit"] : authTypes} />
           {hasSecret && (
             <>
-              <Field label={auth.type === "password" ? "Senha" : "Passphrase da chave"}>
+              <Field label={auth.type === "password" ? tr("Senha", "Password") : tr("Passphrase da chave", "Key passphrase")}>
                 <input
                   type="password"
                   autoComplete="new-password"
                   value={secret}
                   disabled={!keepSecret}
-                  placeholder={host?.hasSavedSecret ? "Guardada. Digite para trocar" : "Vazio: perguntar ao conectar"}
+                  placeholder={host?.hasSavedSecret ? tr("Guardada. Digite para trocar", "Saved. Type to replace it") : tr("Vazio: perguntar ao conectar", "Empty: ask when connecting")}
                   onChange={(e) => setSecret(e.target.value)}
                 />
               </Field>
               <label className="check">
                 <input type="checkbox" checked={keepSecret} onChange={(e) => setKeepSecret(e.target.checked)} />
-                Guardar no cofre do sistema
+                {tr("Guardar no cofre do sistema", "Save in the system vault")}
               </label>
             </>
           )}
         </>
       )}
       <hr />
-      <Field label="Grupo" hint="Use / para subgrupos: Produção/Web">
-        <input value={d.group ?? ""} placeholder="Nenhum" list="group-paths" onChange={(e) => set({ group: e.target.value || null })} />
+      <Field label={tr("Grupo", "Group")} hint={tr("Use / para subgrupos: Produção/Web", "Use / for subgroups: Production/Web")}>
+        <input value={d.group ?? ""} placeholder={tr("Nenhum", "None")} list="group-paths" onChange={(e) => set({ group: e.target.value || null })} />
         <datalist id="group-paths">
           {allGroupPaths(hosts, groups).map((g) => (
             <option key={g} value={g} />
           ))}
         </datalist>
       </Field>
-      <Field label="Etiquetas">
+      <Field label={tr("Etiquetas", "Tags")}>
         <TagInput value={d.tags} onChange={(tags) => set({ tags })} known={[...new Set(hosts.flatMap((h) => h.tags))]} />
       </Field>
 
@@ -165,17 +165,17 @@ export function HostEditor({ id, group = null }: { id?: string; group?: string |
         {!telnet && (
           <>
             <Section
-              title="Saltos"
+              title={tr("Saltos", "Jumps")}
               open={d.jumpHostIds.length > 0}
-              summary={d.jumpHostIds.length ? plural(d.jumpHostIds.length, "servidor", "servidores") : null}
+              summary={d.jumpHostIds.length ? plural(d.jumpHostIds.length, tr("servidor", "server"), tr("servidores", "servers")) : null}
             >
               <JumpFields value={d.jumpHostIds} onChange={(jumpHostIds) => set({ jumpHostIds })} self={host?.id} />
             </Section>
             <Section title="Proxy" open={!!proxy} summary={proxy?.host}>
-              <Field label="Tipo">
+              <Field label={tr("Tipo", "Type")}>
                 <Select
                   value={proxy?.kind ?? ""}
-                  empty="Sem proxy"
+                  empty={tr("Sem proxy", "No proxy")}
                   onChange={(kind) => (kind ? setProxy({ kind: kind as Proxy["kind"] }) : set({ proxy: null }))}
                   options={[
                     { value: "socks5", label: "SOCKS5" },
@@ -186,23 +186,23 @@ export function HostEditor({ id, group = null }: { id?: string; group?: string |
               {proxy && (
                 <>
                   <div className="field-pair">
-                    <Field label="Endereço">
+                    <Field label={tr("Endereço", "Address")}>
                       <input value={proxy.host} spellCheck={false} onChange={(e) => setProxy({ host: e.target.value })} />
                     </Field>
-                    <Field label="Porta">
+                    <Field label={tr("Porta", "Port")}>
                       <input value={proxyPort} inputMode="numeric" onChange={(e) => setProxyPort(e.target.value)} />
                     </Field>
                   </div>
-                  <Field label="Usuário do proxy">
-                    <input value={proxy.username ?? ""} placeholder="Opcional" spellCheck={false} onChange={(e) => setProxy({ username: e.target.value || null })} />
+                  <Field label={tr("Usuário do proxy", "Proxy username")}>
+                    <input value={proxy.username ?? ""} placeholder={tr("Opcional", "Optional")} spellCheck={false} onChange={(e) => setProxy({ username: e.target.value || null })} />
                   </Field>
                   {proxy.username && (
-                    <Field label="Senha do proxy">
+                    <Field label={tr("Senha do proxy", "Proxy password")}>
                       <input
                         type="password"
                         autoComplete="new-password"
                         value={proxySecret}
-                        placeholder={host?.proxy?.username ? "Digite para trocar" : ""}
+                        placeholder={host?.proxy?.username ? tr("Digite para trocar", "Type to replace it") : ""}
                         onChange={(e) => setProxySecret(e.target.value)}
                       />
                     </Field>
@@ -211,14 +211,14 @@ export function HostEditor({ id, group = null }: { id?: string; group?: string |
               )}
             </Section>
             <Section
-              title="Ao conectar"
+              title={tr("Ao conectar", "On connect")}
               open={!!d.startupSnippetId || d.agentForwarding || d.env.length > 0}
-              summary={d.agentForwarding ? "agente encaminhado" : null}
+              summary={d.agentForwarding ? tr("agente encaminhado", "agent forwarded") : null}
             >
               <StartupField value={d.startupSnippetId} onChange={(startupSnippetId) => set({ startupSnippetId })} />
               <Toggle
-                label="Encaminhar o ssh-agent"
-                hint="Quem administra o servidor pode usar suas chaves enquanto você estiver conectado. Ligue só em servidores de confiança."
+                label={tr("Encaminhar o ssh-agent", "Forward the ssh-agent")}
+                hint={tr("Quem administra o servidor pode usar suas chaves enquanto você estiver conectado. Ligue só em servidores de confiança.", "Whoever administers the server can use your keys while you are connected. Turn it on only for servers you trust.")}
                 checked={d.agentForwarding}
                 onChange={(agentForwarding) => set({ agentForwarding })}
               />
@@ -226,18 +226,18 @@ export function HostEditor({ id, group = null }: { id?: string; group?: string |
             </Section>
           </>
         )}
-        <Section title="Aparência e notas" open={!!(d.theme || d.color || d.notes)}>
+        <Section title={tr("Aparência e notas", "Appearance and notes")} open={!!(d.theme || d.color || d.notes)}>
           <ThemeField value={d.theme} onChange={(theme) => set({ theme })} />
           <div className="field">
-            <span className="field-label">Cor</span>
-            <div className="swatches" role="radiogroup" aria-label="Cor">
-              <button type="button" role="radio" aria-checked={!d.color} className="swatch auto" aria-label="Automática" title="Automática" onClick={() => set({ color: null })} />
+            <span className="field-label">{tr("Cor", "Color")}</span>
+            <div className="swatches" role="radiogroup" aria-label={tr("Cor", "Color")}>
+              <button type="button" role="radio" aria-checked={!d.color} className="swatch auto" aria-label={tr("Automática", "Automatic")} title={tr("Automática", "Automatic")} onClick={() => set({ color: null })} />
               {hostPalette.map((c) => (
                 <button key={c} type="button" role="radio" aria-checked={d.color === c} className="swatch" aria-label={c} style={{ background: c }} onClick={() => set({ color: c })} />
               ))}
             </div>
           </div>
-          <Field label="Notas">
+          <Field label={tr("Notas", "Notes")}>
             <textarea className="prose" rows={4} value={d.notes ?? ""} onChange={(e) => set({ notes: e.target.value || null })} />
           </Field>
         </Section>

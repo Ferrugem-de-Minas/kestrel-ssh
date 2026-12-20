@@ -12,7 +12,7 @@ use crate::domain::{
 pub struct SshKeyTool;
 
 fn invalid(e: impl std::fmt::Display) -> AppError {
-    AppError::validation(format!("Chave inválida: {e}"))
+    AppError::validation(crate::trf!("Chave inválida: {e}", "Invalid key: {e}"))
 }
 
 fn material(key: &PrivateKey, pem: String, encrypted: bool) -> AppResult<KeyMaterial> {
@@ -57,9 +57,10 @@ impl KeyTool for SshKeyTool {
     fn parse(&self, pem: &str, passphrase: Option<&str>) -> AppResult<KeyMaterial> {
         let pem = format!("{}\n", pem.trim().replace("\r\n", "\n"));
         if pem.starts_with("ssh-") || pem.starts_with("ecdsa-") {
-            return Err(AppError::validation(
+            return Err(AppError::validation(crate::i18n::tr(
                 "Esta é a chave pública. Escolha o arquivo da chave privada (sem .pub).",
-            ));
+                "This is the public key. Choose the private key file (without .pub).",
+            )));
         }
         // Se abre sem passphrase, ela não é necessária, mesmo que tenha sido digitada.
         if let Ok(key) = russh::keys::decode_secret_key(&pem, None) {
@@ -67,22 +68,33 @@ impl KeyTool for SshKeyTool {
         }
         match (russh::keys::decode_secret_key(&pem, passphrase), passphrase) {
             (Ok(key), _) => material(&key, pem, true),
-            (Err(_), Some(_)) => Err(AppError::validation(
+            (Err(_), Some(_)) => Err(AppError::validation(crate::i18n::tr(
                 "Passphrase incorreta ou chave inválida",
-            )),
-            (Err(russh::keys::Error::KeyIsEncrypted), None) => Err(AppError::validation(
-                "Esta chave tem passphrase. Digite-a para importar.",
-            )),
+                "Wrong passphrase or invalid key",
+            ))),
+            (Err(russh::keys::Error::KeyIsEncrypted), None) => {
+                Err(AppError::validation(crate::i18n::tr(
+                    "Esta chave tem passphrase. Digite-a para importar.",
+                    "This key has a passphrase. Enter it to import the key.",
+                )))
+            }
             (Err(e), None) => Err(invalid(e)),
         }
     }
 
     fn check_certificate(&self, certificate: &str, public_key: &str) -> AppResult<()> {
-        let cert = Certificate::from_openssh(certificate)
-            .map_err(|e| AppError::validation(format!("Certificado inválido: {e}")))?;
+        let cert = Certificate::from_openssh(certificate).map_err(|e| {
+            AppError::validation(crate::trf!(
+                "Certificado inválido: {e}",
+                "Invalid certificate: {e}"
+            ))
+        })?;
         let key = PublicKey::from_openssh(public_key).map_err(invalid)?;
         if cert.public_key() != key.key_data() {
-            return Err(AppError::validation("Este certificado é de outra chave"));
+            return Err(AppError::validation(crate::i18n::tr(
+                "Este certificado é de outra chave",
+                "This certificate belongs to another key",
+            )));
         }
         Ok(())
     }

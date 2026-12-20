@@ -1,3 +1,4 @@
+import { tr } from "../lib/i18n";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Icon, type IconName } from "./Icon";
 
@@ -66,7 +67,7 @@ export function Modal({ title, onClose, children, footer, tone = "default", widt
             </span>
           )}
           <h2>{title}</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="Fechar">
+          <button className="icon-btn" onClick={onClose} aria-label={tr("Fechar", "Close")}>
             <Icon name="x" size={15} />
           </button>
         </header>

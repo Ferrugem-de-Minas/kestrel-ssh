@@ -206,9 +206,10 @@ impl SessionService {
             }
             (_, Some(h), Some(Protocol::Telnet)) => {
                 if !req.shell {
-                    return Err(AppError::validation(
+                    return Err(AppError::validation(crate::i18n::tr(
                         "Telnet não tem transferência de arquivos",
-                    ));
+                        "Telnet has no file transfer",
+                    )));
                 }
                 Some(
                     self.launcher
@@ -364,9 +365,10 @@ impl SessionService {
             // Num terminal local, os arquivos são os deste computador.
             None if session.host.is_none() => self.local_fs.clone(),
             None => {
-                return Err(AppError::validation(
+                return Err(AppError::validation(crate::i18n::tr(
                     "Esta sessão não tem transferência de arquivos",
-                ))
+                    "This session has no file transfer",
+                )))
             }
         };
         *guard = Some(fs.clone());
@@ -443,9 +445,10 @@ fn quick_host(username: &str, hostname: &str, port: u16) -> AppResult<Host> {
 /// O mosh faz o login com o `ssh` do sistema, que pergunta o que precisar no próprio terminal.
 fn mosh_command(h: &Host) -> AppResult<Vec<String>> {
     if h.username.is_empty() {
-        return Err(AppError::validation(
+        return Err(AppError::validation(crate::i18n::tr(
             "Informe o usuário para conectar por mosh",
-        ));
+            "Enter the username to connect with mosh",
+        )));
     }
     let mut ssh = format!("ssh -p {}", h.port);
     if let AuthMethod::PrivateKey { key_path } = &h.auth {
@@ -481,7 +484,11 @@ fn describe(id: &SessionId, target: &SessionTarget, host: Option<&Host>) -> NewL
                 Protocol::Telnet => "telnet",
             },
         ),
-        (_, None) => ("Terminal local".into(), "Este computador".into(), "local"),
+        (_, None) => (
+            crate::i18n::tr("Terminal local", "Local terminal").into(),
+            crate::i18n::tr("Este computador", "This computer").into(),
+            "local",
+        ),
     };
     NewLog {
         id: id.0.clone(),

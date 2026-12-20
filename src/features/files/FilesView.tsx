@@ -1,3 +1,4 @@
+import { tr } from "../../lib/i18n";
 import { useState } from "react";
 import { HostAvatar, IconAvatar } from "../../components/HostAvatar";
 import { Icon } from "../../components/Icon";
@@ -24,7 +25,7 @@ export function FilesView({ visible }: { visible: boolean }) {
     const sides = useFiles.getState();
     const target = sides[to];
     if (target.kind === "none" || target.status !== "ready" || !dest) {
-      useUi.getState().notify("Escolha um destino no outro lado.", "error");
+      useUi.getState().notify(tr("Escolha um destino no outro lado.", "Choose a destination on the other side."), "error");
       return;
     }
     const place = (side: SideId): Place => ({ endpoint: sides[side].sessionId, name: sides[side].name });
@@ -65,8 +66,8 @@ function FileSide({ side, version, onPath, onSend, onDrop }: SideProps) {
   const { openLocal, connect, choose } = useFiles.getState();
   const host = useHosts((h) => h.hosts.find((x) => x.id === s.hostId));
   const places = (): MenuItem[] => [
-    { label: "Este computador", icon: "laptop", onSelect: () => openLocal(side) },
-    { label: "Escolher host…", icon: "server", onSelect: () => choose(side) },
+    { label: tr("Este computador", "This computer"), icon: "laptop", onSelect: () => openLocal(side) },
+    { label: tr("Escolher host…", "Choose host…"), icon: "server", onSelect: () => choose(side) },
   ];
 
   return (
@@ -79,13 +80,13 @@ function FileSide({ side, version, onPath, onSend, onDrop }: SideProps) {
         </button>
       </header>
       {s.kind === "none" && <HostChooser side={side} />}
-      {s.kind !== "none" && s.status === "connecting" && <p className="none">Conectando a {s.name}…</p>}
+      {s.kind !== "none" && s.status === "connecting" && <p className="none">{tr("Conectando a ", "Connecting to ")}{s.name}…</p>}
       {s.kind !== "none" && s.status === "error" && (
         <div className="empty-state">
           <Icon name="alert" size={26} />
           <p>{s.error}</p>
           <button onClick={() => host && connect(side, host)}>
-            <Icon name="refresh" size={14} /> Tentar de novo
+            <Icon name="refresh" size={14} />{tr(" Tentar de novo", " Try again")}
           </button>
         </div>
       )}
@@ -110,7 +111,7 @@ function HostChooser({ side }: { side: SideId }) {
   const [filter, setFilter] = useState("");
   return (
     <div className="host-chooser">
-      <SearchInput value={filter} onChange={setFilter} placeholder="Buscar host" />
+      <SearchInput value={filter} onChange={setFilter} placeholder={tr("Buscar host", "Search hosts")} />
       {hosts
         .filter((h) => matches(filter, h.label, h.hostname, h.group, ...h.tags))
         .map((h) => (
@@ -126,8 +127,8 @@ function HostChooser({ side }: { side: SideId }) {
         <button className="option" onClick={() => useUi.getState().go("hosts")}>
           <IconAvatar icon="plus" size={30} />
           <span className="two-lines">
-            <strong>Nenhum host salvo</strong>
-            <small>Adicione um no cofre</small>
+            <strong>{tr("Nenhum host salvo", "No saved hosts")}</strong>
+            <small>{tr("Adicione um no cofre", "Add one in the vault")}</small>
           </span>
         </button>
       )}

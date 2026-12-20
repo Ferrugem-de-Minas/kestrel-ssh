@@ -44,41 +44,63 @@ async fn socks5<S: AsyncRead + AsyncWrite + Unpin>(
     port: u16,
 ) -> Result<()> {
     let short = |v: &str, what: &str| {
-        u8::try_from(v.len()).map_err(|_| refused(format!("{what} longo demais")))
+        u8::try_from(v.len())
+            .map_err(|_| refused(crate::trf!("{what} longo demais", "{what} too long")))
     };
     let method = if login.is_some() { 2 } else { 0 };
     s.write_all(&[5, 1, method]).await?;
     let mut r = [0u8; 2];
     s.read_exact(&mut r).await?;
     if r != [5, method] {
-        return Err(refused("método de autenticação recusado"));
+        return Err(refused(crate::i18n::tr(
+            "método de autenticação recusado",
+            "authentication method refused",
+        )));
     }
     if let Some((user, pass)) = login {
-        let mut m = vec![1, short(user, "usuário")?];
+        let mut m = vec![1, short(user, crate::i18n::tr("usuário", "username"))?];
         m.extend(user.bytes());
-        m.push(short(pass, "senha")?);
+        m.push(short(pass, crate::i18n::tr("senha", "password"))?);
         m.extend(pass.bytes());
         s.write_all(&m).await?;
         s.read_exact(&mut r).await?;
         if r[1] != 0 {
-            return Err(refused("usuário ou senha incorretos"));
+            return Err(refused(crate::i18n::tr(
+                "usuário ou senha incorretos",
+                "wrong username or password",
+            )));
         }
     }
     // Manda o nome, e não o IP: quem resolve é o proxy.
-    let mut m = vec![5, 1, 0, 3, short(host, "endereço")?];
+    let mut m = vec![
+        5,
+        1,
+        0,
+        3,
+        short(host, crate::i18n::tr("endereço", "address"))?,
+    ];
     m.extend(host.bytes());
     m.extend(port.to_be_bytes());
     s.write_all(&m).await?;
     let mut head = [0u8; 4];
     s.read_exact(&mut head).await?;
     if head[1] != 0 {
-        return Err(refused(format!("destino recusado (código {})", head[1])));
+        return Err(refused(crate::trf!(
+            "destino recusado (código {})",
+            "destination refused (code {})",
+            head[1]
+        )));
     }
     let len = match head[3] {
         1 => 4,
         4 => 16,
         3 => s.read_u8().await? as usize,
-        _ => return Err(refused("resposta inválida")),
+        _ => {
+            return Err(refused(crate::i18n::tr(
+                "resposta inválida",
+                "invalid response",
+            )))
+        }
     };
     let mut bound = vec![0u8; len + 2];
     s.read_exact(&mut bound).await?;
@@ -107,7 +129,10 @@ async fn http<S: AsyncRead + AsyncWrite + Unpin>(
     let mut head = Vec::new();
     while !head.ends_with(b"\r\n\r\n") {
         if head.len() > 16 * 1024 {
-            return Err(refused("resposta longa demais"));
+            return Err(refused(crate::i18n::tr(
+                "resposta longa demais",
+                "response too long",
+            )));
         }
         head.push(s.read_u8().await?);
     }

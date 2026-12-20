@@ -75,8 +75,9 @@ impl ConnectionService {
         let mut route = Vec::new();
         for id in &host.options.jump_host_ids {
             let jump = self.hosts.resolved(id).map_err(|_| {
-                AppError::validation(format!(
+                AppError::validation(crate::trf!(
                     "Um servidor de salto de \"{}\" não existe mais. Edite o host.",
+                    "A jump server used by \"{}\" no longer exists. Edit the host.",
                     host.label
                 ))
             })?;
@@ -117,7 +118,10 @@ impl ConnectionService {
             let typed = answers.secrets.get(&h.id.0).filter(|s| s.remember);
             if let Some(s) = typed.filter(|s| !s.value.is_empty()) {
                 if let Err(e) = self.remember(h, &s.value) {
-                    warning = Some(format!("Conectado, mas a senha não foi guardada. {e}"));
+                    warning = Some(crate::trf!(
+                        "Conectado, mas a senha não foi guardada. {e}",
+                        "Connected, but the password was not saved. {e}"
+                    ));
                 }
             }
         }
@@ -177,8 +181,9 @@ impl ConnectionService {
             _ => {}
         }
         if username.is_empty() {
-            return Err(AppError::validation(format!(
+            return Err(AppError::validation(crate::trf!(
                 "Informe o usuário de \"{}\" no host ou no grupo",
+                "Set the username for \"{}\" on the host or the group",
                 host.label
             )));
         }
@@ -199,34 +204,34 @@ impl ConnectionService {
             _ => None,
         };
 
-        let credential = if let Some(id) = key_id {
-            let key = self.keychain.key(&id)?;
-            Credential::KeyData {
-                pem: self.keychain.private_pem(&id)?,
-                passphrase: secret,
-                certificate: key.certificate,
-            }
-        } else {
-            match &host.auth {
-                AuthMethod::PrivateKey { key_path } => Credential::KeyFile {
-                    path: expand_home(key_path),
+        let credential =
+            if let Some(id) = key_id {
+                let key = self.keychain.key(&id)?;
+                Credential::KeyData {
+                    pem: self.keychain.private_pem(&id)?,
                     passphrase: secret,
-                },
-                AuthMethod::Agent => Credential::Agent,
-                AuthMethod::Interactive => Credential::Interactive,
-                AuthMethod::Inherit => {
-                    return Err(AppError::validation(format!(
-                        "\"{}\" usa a autenticação do grupo, mas o grupo não define nenhuma",
-                        host.label
-                    )))
+                    certificate: key.certificate,
                 }
-                _ => Credential::Password(secret.ok_or_else(|| AppError::SecretRequired {
-                    host_id: host.id.0.clone(),
-                    label: host.label.clone(),
-                    passphrase: false,
-                })?),
-            }
-        };
+            } else {
+                match &host.auth {
+                    AuthMethod::PrivateKey { key_path } => Credential::KeyFile {
+                        path: expand_home(key_path),
+                        passphrase: secret,
+                    },
+                    AuthMethod::Agent => Credential::Agent,
+                    AuthMethod::Interactive => Credential::Interactive,
+                    AuthMethod::Inherit => return Err(AppError::validation(crate::trf!(
+                        "\"{}\" usa a autenticação do grupo, mas o grupo não define nenhuma",
+                        "\"{}\" uses the group's authentication, but the group doesn't define any",
+                        host.label
+                    ))),
+                    _ => Credential::Password(secret.ok_or_else(|| AppError::SecretRequired {
+                        host_id: host.id.0.clone(),
+                        label: host.label.clone(),
+                        passphrase: false,
+                    })?),
+                }
+            };
 
         Ok(Hop {
             host_id: host.id.0.clone(),

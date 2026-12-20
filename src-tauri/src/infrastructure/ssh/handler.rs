@@ -62,9 +62,10 @@ impl client::Handler for ClientHandler {
         let key = match server_key {
             PublicKeyOrCertificate::PublicKey { key, .. } => key,
             PublicKeyOrCertificate::Certificate(_) => {
-                return self.reject(AppError::ssh(
+                return self.reject(AppError::ssh(crate::i18n::tr(
                     "Certificados de host ainda não são suportados",
-                ));
+                    "Host certificates are not supported yet",
+                )));
             }
         };
         let presented = to_host_key(key);

@@ -2,6 +2,7 @@
  * Atalhos do app. Dentro do terminal só valem combinações que o shell não usa
  * (Ctrl+Shift, Ctrl+Tab, Alt+número): Ctrl+K sozinho continua apagando a linha.
  */
+import { tr } from "./i18n";
 export type ShortcutId =
   | "palette"
   | "newLocal"
@@ -19,18 +20,18 @@ export type ShortcutId =
 export const isMac = navigator.platform.startsWith("Mac");
 
 export const shortcutList: { id: ShortcutId; label: string; keys: string }[] = [
-  { id: "palette", label: "Paleta de comandos", keys: "Ctrl Shift P" },
-  { id: "hosts", label: "Voltar aos hosts", keys: "Ctrl Shift H" },
-  { id: "newLocal", label: "Terminal local", keys: "Ctrl Shift T" },
-  { id: "split", label: "Dividir o terminal", keys: "Ctrl Shift D" },
-  { id: "closePane", label: "Fechar o terminal", keys: "Ctrl Shift W" },
-  { id: "find", label: "Buscar no terminal", keys: "Ctrl Shift F" },
-  { id: "broadcast", label: "Digitar em todos os painéis", keys: "Ctrl Shift B" },
-  { id: "nextTab", label: "Próxima aba", keys: "Ctrl Tab" },
-  { id: "previousTab", label: "Aba anterior", keys: "Ctrl Shift Tab" },
-  { id: "zoomIn", label: "Aumentar a fonte", keys: "Ctrl +" },
-  { id: "zoomOut", label: "Diminuir a fonte", keys: "Ctrl -" },
-  { id: "zoomReset", label: "Fonte no tamanho padrão", keys: "Ctrl 0" },
+  { id: "palette", label: tr("Paleta de comandos", "Command palette"), keys: "Ctrl Shift P" },
+  { id: "hosts", label: tr("Voltar aos hosts", "Back to hosts"), keys: "Ctrl Shift H" },
+  { id: "newLocal", label: tr("Terminal local", "Local terminal"), keys: "Ctrl Shift T" },
+  { id: "split", label: tr("Dividir o terminal", "Split the terminal"), keys: "Ctrl Shift D" },
+  { id: "closePane", label: tr("Fechar o terminal", "Close the terminal"), keys: "Ctrl Shift W" },
+  { id: "find", label: tr("Buscar no terminal", "Search in the terminal"), keys: "Ctrl Shift F" },
+  { id: "broadcast", label: tr("Digitar em todos os painéis", "Type in all panes"), keys: "Ctrl Shift B" },
+  { id: "nextTab", label: tr("Próxima aba", "Next tab"), keys: "Ctrl Tab" },
+  { id: "previousTab", label: tr("Aba anterior", "Previous tab"), keys: "Ctrl Shift Tab" },
+  { id: "zoomIn", label: tr("Aumentar a fonte", "Increase the font size"), keys: "Ctrl +" },
+  { id: "zoomOut", label: tr("Diminuir a fonte", "Decrease the font size"), keys: "Ctrl -" },
+  { id: "zoomReset", label: tr("Fonte no tamanho padrão", "Default font size"), keys: "Ctrl 0" },
 ];
 
 const withShift: Record<string, ShortcutId> = {

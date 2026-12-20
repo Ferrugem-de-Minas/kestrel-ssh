@@ -116,14 +116,16 @@ async fn copy_all(
             if parent_of(path) == dest_dir.trim_end_matches('/')
                 || join_remote(dest_dir, base_name(path)) == *path
             {
-                return Err(AppError::validation(
+                return Err(AppError::validation(crate::i18n::tr(
                     "A origem e o destino são a mesma pasta",
-                ));
+                    "The source and destination are the same folder",
+                )));
             }
             if root.is_dir && format!("{dest_dir}/").starts_with(&format!("{path}/")) {
-                return Err(AppError::validation(
+                return Err(AppError::validation(crate::i18n::tr(
                     "Não dá para copiar uma pasta para dentro dela mesma",
-                ));
+                    "A folder can't be copied into itself",
+                )));
             }
         }
         plan(
@@ -292,8 +294,12 @@ pub async fn remove_tree(fs: &dyn FileSystem, path: &str) -> AppResult<()> {
 }
 
 pub async fn read_text(fs: &dyn FileSystem, path: &str) -> AppResult<String> {
-    let too_big =
-        || AppError::validation("O arquivo é grande demais para o editor (limite de 2 MB)");
+    let too_big = || {
+        AppError::validation(crate::i18n::tr(
+            "O arquivo é grande demais para o editor (limite de 2 MB)",
+            "The file is too large for the editor (2 MB limit)",
+        ))
+    };
     if fs.stat(path).await?.size > MAX_TEXT {
         return Err(too_big());
     }
@@ -308,7 +314,12 @@ pub async fn read_text(fs: &dyn FileSystem, path: &str) -> AppResult<String> {
     if bytes.len() as u64 > MAX_TEXT {
         return Err(too_big());
     }
-    String::from_utf8(bytes).map_err(|_| AppError::validation("Este arquivo não é texto UTF-8"))
+    String::from_utf8(bytes).map_err(|_| {
+        AppError::validation(crate::i18n::tr(
+            "Este arquivo não é texto UTF-8",
+            "This file is not UTF-8 text",
+        ))
+    })
 }
 
 pub async fn write_text(fs: &dyn FileSystem, path: &str, text: &str) -> AppResult<()> {

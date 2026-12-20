@@ -96,10 +96,9 @@ impl LogService {
     }
 
     pub fn bookmark(&self, id: &str, on: bool) -> AppResult<()> {
-        let mut e = self
-            .repo
-            .get(id)?
-            .ok_or_else(|| AppError::not_found("registro do histórico"))?;
+        let mut e = self.repo.get(id)?.ok_or_else(|| {
+            AppError::not_found(crate::i18n::tr("registro do histórico", "history entry"))
+        })?;
         e.bookmarked = on;
         self.repo.upsert(e)
     }
@@ -121,9 +120,9 @@ impl LogService {
 
     pub fn recording(&self, id: &str) -> AppResult<Vec<u8>> {
         // O id vira nome de arquivo: só vale se for de um registro existente.
-        self.repo
-            .get(id)?
-            .ok_or_else(|| AppError::not_found("registro do histórico"))?;
+        self.repo.get(id)?.ok_or_else(|| {
+            AppError::not_found(crate::i18n::tr("registro do histórico", "history entry"))
+        })?;
         self.recordings.read(id)
     }
 

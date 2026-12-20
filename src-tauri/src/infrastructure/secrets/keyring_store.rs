@@ -45,9 +45,10 @@ impl SecretStore for KeyringSecretStore {
 fn friendly(e: keyring::Error) -> AppError {
     match e {
         keyring::Error::NoDefaultStore | keyring::Error::NoStorageAccess(_) | keyring::Error::PlatformFailure(_) => {
-            AppError::secret(format!(
+            AppError::secret(crate::trf!(
                 "nenhum cofre de senhas disponível ({e}). No Linux, ative o GNOME Keyring ou o KWallet; \
-                 ou desmarque \"Guardar no cofre\" para digitar a senha a cada conexão."
+                 ou desmarque \"Guardar no cofre\" para digitar a senha a cada conexão.", "no password vault available ({e}). On Linux, enable GNOME Keyring or KWallet; \
+                 or uncheck \"Save in the vault\" to type the password on each connection."
             ))
         }
         other => AppError::secret(other),

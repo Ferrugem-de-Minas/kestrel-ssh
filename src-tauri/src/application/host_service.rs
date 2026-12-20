@@ -178,8 +178,12 @@ impl HostService {
 
     /// Cria ou altera um grupo. Mudar o caminho leva junto os hosts e os subgrupos.
     pub fn save_group(&self, previous: Option<String>, mut group: Group) -> AppResult<Group> {
-        group.path = normalize_group(&group.path)
-            .ok_or_else(|| AppError::validation("Dê um nome ao grupo"))?;
+        group.path = normalize_group(&group.path).ok_or_else(|| {
+            AppError::validation(crate::i18n::tr(
+                "Dê um nome ao grupo",
+                "Give the group a name",
+            ))
+        })?;
         group.username = group
             .username
             .map(|u| u.trim().to_string())
@@ -189,9 +193,10 @@ impl HostService {
         }
         if let Some(old) = previous.filter(|old| *old != group.path) {
             if in_group(&group.path, &old) {
-                return Err(AppError::validation(
+                return Err(AppError::validation(crate::i18n::tr(
                     "Um grupo não pode ficar dentro dele mesmo",
-                ));
+                    "A group can't be inside itself",
+                )));
             }
             self.rebase(&old, Some(&group.path))?;
         }

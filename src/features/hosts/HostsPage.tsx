@@ -1,3 +1,4 @@
+import { tr } from "../../lib/i18n";
 import { useMemo, useState, type KeyboardEvent } from "react";
 import { errorMessage } from "../../api/errors";
 import type { Host } from "../../api/types";
@@ -61,8 +62,8 @@ export function HostsPage() {
   };
 
   const newItems: MenuItem[] = [
-    { label: "Novo grupo", icon: "folderPlus", onSelect: () => edit({ type: "group", parent: current }) },
-    { label: "Importar…", icon: "import", onSelect: () => setModal("import") },
+    { label: tr("Novo grupo", "New group"), icon: "folderPlus", onSelect: () => edit({ type: "group", parent: current }) },
+    { label: tr("Importar…", "Import…"), icon: "import", onSelect: () => setModal("import") },
   ];
 
   if (loaded && hosts.length === 0 && groups.length === 0) {
@@ -70,17 +71,17 @@ export function HostsPage() {
       <>
         <div className="first-run">
           <Logo size={72} />
-          <h1>Seu primeiro pouso</h1>
-          <p>Salve um servidor para conectar com um clique, ou traga os que você já usa em outro programa.</p>
+          <h1>{tr("Seu primeiro pouso", "Your first landing")}</h1>
+          <p>{tr("Salve um servidor para conectar com um clique, ou traga os que você já usa em outro programa.", "Save a server to connect with one click, or bring in the ones you already use in another program.")}</p>
           <div className="row">
             <button className="primary large" onClick={() => edit({ type: "host" })}>
-              <Icon name="plus" /> Adicionar host
+              <Icon name="plus" />{tr(" Adicionar host", " Add host")}
             </button>
             <button className="large" onClick={() => setModal("import")}>
-              <Icon name="import" /> Importar hosts
+              <Icon name="import" />{tr(" Importar hosts", " Import hosts")}
             </button>
             <button className="large" onClick={openLocal}>
-              <Icon name="laptop" /> Terminal local
+              <Icon name="laptop" />{tr(" Terminal local", " Local terminal")}
             </button>
           </div>
         </div>
@@ -97,8 +98,8 @@ export function HostsPage() {
           <input
             id="host-search"
             autoFocus
-            placeholder="Buscar host ou usuário@servidor"
-            aria-label="Buscar host ou usuário@servidor"
+            placeholder={tr("Buscar host ou usuário@servidor", "Search hosts or user@server")}
+            aria-label={tr("Buscar host ou usuário@servidor", "Search hosts or user@server")}
             spellCheck={false}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
@@ -106,15 +107,15 @@ export function HostsPage() {
           />
           {quick && (
             <button className="primary small" onClick={() => openQuick(quick)}>
-              Conectar
+              {tr("Conectar", "Connect")}
             </button>
           )}
         </div>
         <span className="split-button">
           <button className="primary" onClick={() => edit({ type: "host", group: current })}>
-            <Icon name="plus" size={15} /> Novo host
+            <Icon name="plus" size={15} />{tr(" Novo host", " New host")}
           </button>
-          <button className="primary" aria-label="Mais opções de criação" onClick={(e) => openMenuBelow(e, newItems)}>
+          <button className="primary" aria-label={tr("Mais opções de criação", "More creation options")} onClick={(e) => openMenuBelow(e, newItems)}>
             <Icon name="down" size={14} />
           </button>
         </span>
@@ -127,9 +128,9 @@ export function HostsPage() {
       </div>
 
       <div className="host-filters">
-        <nav className="crumbs" aria-label="Grupo">
+        <nav className="crumbs" aria-label={tr("Grupo", "Group")}>
           <button disabled={!current} onClick={() => setGroup(null)}>
-            Todos os hosts
+            {tr("Todos os hosts", "All hosts")}
           </button>
           {current?.split("/").map((name, i, all) => {
             const path = all.slice(0, i + 1).join("/");
@@ -158,25 +159,25 @@ export function HostsPage() {
         <button
           className="ghost small"
           onClick={() => set({ hostSort: hostSort === "name" ? "recent" : "name" })}
-          title="Mudar a ordem"
+          title={tr("Mudar a ordem", "Change the order")}
         >
-          {hostSort === "name" ? "Por nome" : "Mais recentes"}
+          {hostSort === "name" ? tr("Por nome", "By name") : tr("Mais recentes", "Most recent")}
         </button>
         <Segmented
-          label="Visualização"
+          label={tr("Visualização", "View")}
           iconsOnly
           value={hostView}
           onChange={(v) => set({ hostView: v })}
           options={[
-            { value: "grid", label: "Grade", icon: "grid" },
-            { value: "list", label: "Lista", icon: "list" },
+            { value: "grid", label: tr("Grade", "Grid"), icon: "grid" },
+            { value: "list", label: tr("Lista", "List"), icon: "list" },
           ]}
         />
       </div>
 
       {!searching && childGroups.length > 0 && (
         <section>
-          <h2 className="section-title">Grupos</h2>
+          <h2 className="section-title">{tr("Grupos", "Groups")}</h2>
           <div className="cards">
             {childGroups.map((p) => (
               <GroupCard key={p} path={p} hosts={hosts.filter((h) => inGroup(h.group, p))} onOpen={() => setGroup(p)} />
@@ -187,7 +188,7 @@ export function HostsPage() {
 
       <section>
         {(childGroups.length > 0 || searching) && visible.length > 0 && (
-          <h2 className="section-title">{searching ? plural(visible.length, "resultado", "resultados") : "Hosts"}</h2>
+          <h2 className="section-title">{searching ? plural(visible.length, tr("resultado", "result"), tr("resultados", "results")) : "Hosts"}</h2>
         )}
         <div className={hostView === "grid" ? "cards" : "card-list"}>
           {visible.map((h) => (
@@ -196,11 +197,11 @@ export function HostsPage() {
         </div>
         {visible.length === 0 && searching && (
           <p className="none">
-            {quick ? `Aperte Enter para conectar a ${quickLabel(quick)} sem salvar.` : "Nenhum host combina com a busca."}
+            {quick ? tr(`Aperte Enter para conectar a ${quickLabel(quick)} sem salvar.`, `Press Enter to connect to ${quickLabel(quick)} without saving.`) : tr("Nenhum host combina com a busca.", "No hosts match your search.")}
           </p>
         )}
         {visible.length === 0 && !searching && childGroups.length === 0 && (
-          <p className="none">Este grupo está vazio.</p>
+          <p className="none">{tr("Este grupo está vazio.", "This group is empty.")}</p>
         )}
       </section>
 
@@ -216,26 +217,26 @@ function GroupCard({ path, hosts, onOpen }: { path: string; hosts: Host[]; onOpe
 
   const items = (): MenuItem[] => [
     {
-      label: `Conectar em todos (${hosts.length})`,
+      label: tr(`Conectar em todos (${hosts.length})`, `Connect to all (${hosts.length})`),
       icon: "terminal",
       disabled: hosts.length === 0,
       onSelect: async () => {
         const many = hosts.length > 8;
-        if (many && !(await dialogs.confirm("Conectar em todos", `Abrir ${hosts.length} conexões de uma vez?`))) return;
+        if (many && !(await dialogs.confirm(tr("Conectar em todos", "Connect to all"), tr(`Abrir ${hosts.length} conexões de uma vez?`, `Open ${hosts.length} connections at once?`)))) return;
         openTogether(hosts, name);
       },
     },
-    { label: "Novo host aqui", icon: "plus", onSelect: () => edit({ type: "host", group: path }) },
-    { label: "Editar grupo", icon: "edit", onSelect: () => edit({ type: "group", path }) },
+    { label: tr("Novo host aqui", "New host here"), icon: "plus", onSelect: () => edit({ type: "host", group: path }) },
+    { label: tr("Editar grupo", "Edit group"), icon: "edit", onSelect: () => edit({ type: "group", path }) },
     "separator",
     {
-      label: "Apagar grupo",
+      label: tr("Apagar grupo", "Delete group"),
       icon: "trash",
       danger: true,
       onSelect: async () => {
-        const ok = await dialogs.confirm("Apagar grupo", `Apagar "${path}"? Os hosts dele não são apagados: sobem um nível.`, {
+        const ok = await dialogs.confirm(tr("Apagar grupo", "Delete group"), tr(`Apagar "${path}"? Os hosts dele não são apagados: sobem um nível.`, `Delete "${path}"? Its hosts are not deleted: they move up one level.`), {
           danger: true,
-          confirmLabel: "Apagar grupo",
+          confirmLabel: tr("Apagar grupo", "Delete group"),
         });
         if (ok) await useHosts.getState().removeGroup(path).catch((e) => useUi.getState().notify(errorMessage(e), "error"));
       },
@@ -251,7 +252,7 @@ function GroupCard({ path, hosts, onOpen }: { path: string; hosts: Host[]; onOpe
           <small>{plural(hosts.length, "host", "hosts")}</small>
         </span>
       </button>
-      <MoreButton label={`Opções de ${name}`} items={items} />
+      <MoreButton label={tr(`Opções de ${name}`, `Options for ${name}`)} items={items} />
     </div>
   );
 }
@@ -274,11 +275,11 @@ function HostCard({ host, showGroup }: { host: Host; showGroup: boolean }) {
     const { tabs, activeId, activate } = useTabs.getState();
     const tab = tabs.find((t) => t.id === activeId);
     return [
-      { label: "Conectar", icon: "terminal", onSelect: () => openHost(host) },
+      { label: tr("Conectar", "Connect"), icon: "terminal", onSelect: () => openHost(host) },
       ...(tab
         ? [
             {
-              label: "Abrir ao lado do último terminal",
+              label: tr("Abrir ao lado do último terminal", "Open next to the last terminal"),
               icon: "split" as const,
               onSelect: () => {
                 activate(tab.id);
@@ -287,40 +288,40 @@ function HostCard({ host, showGroup }: { host: Host; showGroup: boolean }) {
             },
           ]
         : []),
-      { label: "Abrir arquivos", icon: "folder", disabled: host.protocol === "telnet", onSelect: () => openHostFiles(host) },
+      { label: tr("Abrir arquivos", "Open files"), icon: "folder", disabled: host.protocol === "telnet", onSelect: () => openHostFiles(host) },
       "separator",
       {
-        label: host.favorite ? "Tirar dos favoritos" : "Favoritar",
+        label: host.favorite ? tr("Tirar dos favoritos", "Remove from favorites") : tr("Favoritar", "Add to favorites"),
         icon: "star",
         onSelect: () => attempt(() => save(host.id, { ...toDraft(host), favorite: !host.favorite }, keep)),
       },
-      { label: "Editar", icon: "edit", onSelect: () => edit({ type: "host", id: host.id }) },
+      { label: tr("Editar", "Edit"), icon: "edit", onSelect: () => edit({ type: "host", id: host.id }) },
       {
-        label: "Duplicar",
+        label: tr("Duplicar", "Duplicate"),
         icon: "copy",
         onSelect: () =>
           attempt(
-            () => save(null, { ...toDraft(host), label: `${host.label} (cópia)`, favorite: false }, keep),
-            host.hasSavedSecret ? "Host duplicado. A senha não é copiada." : "Host duplicado.",
+            () => save(null, { ...toDraft(host), label: tr(`${host.label} (cópia)`, `${host.label} (copy)`), favorite: false }, keep),
+            host.hasSavedSecret ? tr("Host duplicado. A senha não é copiada.", "Host duplicated. The password is not copied.") : tr("Host duplicado.", "Host duplicated."),
           ),
       },
       {
-        label: "Copiar endereço",
+        label: tr("Copiar endereço", "Copy address"),
         icon: "link",
-        onSelect: () => void navigator.clipboard.writeText(hostAddress(host)).then(() => notify("Endereço copiado.")),
+        onSelect: () => void navigator.clipboard.writeText(hostAddress(host)).then(() => notify(tr("Endereço copiado.", "Address copied."))),
       },
       "separator",
       {
-        label: "Apagar",
+        label: tr("Apagar", "Delete"),
         icon: "trash",
         danger: true,
         onSelect: async () => {
           const ok = await dialogs.confirm(
-            "Apagar host",
-            `Apagar "${host.label}"? A senha guardada no cofre também será apagada.`,
-            { danger: true, confirmLabel: "Apagar" },
+            tr("Apagar host", "Delete host"),
+            tr(`Apagar "${host.label}"? A senha guardada no cofre também será apagada.`, `Delete "${host.label}"? The password saved in the vault will also be deleted.`),
+            { danger: true, confirmLabel: tr("Apagar", "Delete") },
           );
-          if (ok) attempt(() => remove(host.id), `"${host.label}" foi apagado.`);
+          if (ok) attempt(() => remove(host.id), tr(`"${host.label}" foi apagado.`, `"${host.label}" was deleted.`));
         },
       },
     ];
@@ -329,7 +330,7 @@ function HostCard({ host, showGroup }: { host: Host; showGroup: boolean }) {
   const chips = [host.protocol !== "ssh" && host.protocol.toUpperCase(), osName(host.os), ...host.tags].filter(Boolean);
   return (
     <div className="card" onContextMenu={(e) => openMenu(e, items())}>
-      <button className="card-main" onClick={() => openHost(host)} title={`Conectar a ${host.label}`}>
+      <button className="card-main" onClick={() => openHost(host)} title={tr(`Conectar a ${host.label}`, `Connect to ${host.label}`)}>
         <HostAvatar host={host} live={live > 0} />
         <span className="two-lines">
           <strong>
@@ -346,9 +347,9 @@ function HostCard({ host, showGroup }: { host: Host; showGroup: boolean }) {
             </span>
           ))}
         </span>
-        <span className="card-when">{host.lastConnectedAt ? formatDate(host.lastConnectedAt) : "nunca usado"}</span>
+        <span className="card-when">{host.lastConnectedAt ? formatDate(host.lastConnectedAt) : tr("nunca usado", "never used")}</span>
       </button>
-      <MoreButton label={`Opções de ${host.label}`} items={items} />
+      <MoreButton label={tr(`Opções de ${host.label}`, `Options for ${host.label}`)} items={items} />
     </div>
   );
 }

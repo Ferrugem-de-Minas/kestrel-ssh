@@ -131,8 +131,9 @@ impl HostOptions {
         for e in &mut self.env {
             e.name = e.name.trim().to_string();
             if e.name.contains(['=', ' ']) {
-                return Err(AppError::validation(format!(
+                return Err(AppError::validation(crate::trf!(
                     "Nome de variável inválido: {}",
+                    "Invalid variable name: {}",
                     e.name
                 )));
             }
@@ -141,9 +142,10 @@ impl HostOptions {
             p.host = p.host.trim().to_string();
             p.username = non_empty(p.username.take());
             if p.host.is_empty() || p.port == 0 {
-                return Err(AppError::validation(
+                return Err(AppError::validation(crate::i18n::tr(
                     "Informe o endereço e a porta do proxy",
-                ));
+                    "Enter the proxy address and port",
+                )));
             }
         }
         Ok(self)
@@ -271,29 +273,47 @@ impl HostDraft {
         self.options = self.options.validated()?;
 
         if self.hostname.is_empty() {
-            return Err(AppError::validation("Informe o endereço do host"));
+            return Err(AppError::validation(crate::i18n::tr(
+                "Informe o endereço do host",
+                "Enter the host address",
+            )));
         }
         if self.hostname.chars().any(char::is_whitespace) {
-            return Err(AppError::validation("O endereço não pode ter espaços"));
+            return Err(AppError::validation(crate::i18n::tr(
+                "O endereço não pode ter espaços",
+                "The address can't contain spaces",
+            )));
         }
         // Um `-` na frente viraria opção do `ssh` ao abrir pelo mosh.
         if self.hostname.starts_with('-') || self.username.starts_with('-') {
-            return Err(AppError::validation("Endereço ou usuário inválido"));
+            return Err(AppError::validation(crate::i18n::tr(
+                "Endereço ou usuário inválido",
+                "Invalid address or username",
+            )));
         }
         // Usuário vazio é aceito quando vem do grupo, da identidade ou não existe (Telnet).
         let username_elsewhere = self.group.is_some()
             || self.options.protocol == Protocol::Telnet
             || matches!(self.auth, AuthMethod::Identity { .. });
         if self.username.is_empty() && !username_elsewhere {
-            return Err(AppError::validation("Informe o usuário"));
+            return Err(AppError::validation(crate::i18n::tr(
+                "Informe o usuário",
+                "Enter the username",
+            )));
         }
         if self.port == 0 {
-            return Err(AppError::validation("Porta inválida"));
+            return Err(AppError::validation(crate::i18n::tr(
+                "Porta inválida",
+                "Invalid port",
+            )));
         }
         if let AuthMethod::PrivateKey { key_path } = &mut self.auth {
             *key_path = key_path.trim().to_string();
             if key_path.is_empty() {
-                return Err(AppError::validation("Informe o caminho da chave privada"));
+                return Err(AppError::validation(crate::i18n::tr(
+                    "Informe o caminho da chave privada",
+                    "Enter the path to the private key",
+                )));
             }
         }
         if self.label.is_empty() {

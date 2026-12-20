@@ -23,7 +23,11 @@ pub fn known_host_forget(
 #[tauri::command(async)]
 pub fn known_hosts_import(state: State<'_, AppState>) -> CmdResult<usize> {
     let path = expand_home("~/.ssh/known_hosts");
-    let text = std::fs::read_to_string(&path)
-        .map_err(|e| AppError::validation(format!("Não consegui ler {path}: {e}")))?;
+    let text = std::fs::read_to_string(&path).map_err(|e| {
+        AppError::validation(crate::trf!(
+            "Não consegui ler {path}: {e}",
+            "Couldn't read {path}: {e}"
+        ))
+    })?;
     Ok(state.known_hosts.import(&text)?)
 }

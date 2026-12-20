@@ -1,3 +1,4 @@
+import { tr } from "./lib/i18n";
 import { useEffect } from "react";
 import { errorMessage } from "./api/errors";
 import { DialogHost } from "./components/DialogHost";
@@ -94,7 +95,7 @@ function Toasts() {
         <div key={t.id} className={`toast ${t.tone}`}>
           <Icon name={t.tone === "error" ? "alert" : "check"} size={16} />
           <span>{t.text}</span>
-          <button className="icon-btn" aria-label="Dispensar" onClick={() => dismiss(t.id)}>
+          <button className="icon-btn" aria-label={tr("Dispensar", "Dismiss")} onClick={() => dismiss(t.id)}>
             <Icon name="x" size={12} />
           </button>
         </div>

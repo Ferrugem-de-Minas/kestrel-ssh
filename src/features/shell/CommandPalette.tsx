@@ -1,3 +1,4 @@
+import { tr } from "../../lib/i18n";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { HostAvatar } from "../../components/HostAvatar";
 import { Icon, type IconName } from "../../components/Icon";
@@ -23,24 +24,24 @@ interface Entry {
 const go = (page: VaultPage) => () => useUi.getState().go(page);
 
 const actions: { label: string; icon: IconName; run: () => void }[] = [
-  { label: "Terminal local", icon: "laptop", run: openLocal },
+  { label: tr("Terminal local", "Local terminal"), icon: "laptop", run: openLocal },
   {
-    label: "Novo host",
+    label: tr("Novo host", "New host"),
     icon: "plus",
     run: () => {
       useUi.getState().go("hosts");
       useUi.getState().edit({ type: "host" });
     },
   },
-  { label: "Arquivos", icon: "folder", run: () => useUi.getState().show({ kind: "files" }) },
+  { label: tr("Arquivos", "Files"), icon: "folder", run: () => useUi.getState().show({ kind: "files" }) },
   { label: "Hosts", icon: "server", run: go("hosts") },
-  { label: "Chaveiro", icon: "key", run: go("keychain") },
-  { label: "Túneis", icon: "tunnel", run: go("tunnels") },
+  { label: tr("Chaveiro", "Keychain"), icon: "key", run: go("keychain") },
+  { label: tr("Túneis", "Tunnels"), icon: "tunnel", run: go("tunnels") },
   { label: "Snippets", icon: "bolt", run: go("snippets") },
   { label: "Workspaces", icon: "grid", run: go("workspaces") },
-  { label: "Servidores conhecidos", icon: "shield", run: go("knownHosts") },
-  { label: "Histórico", icon: "clock", run: go("logs") },
-  { label: "Ajustes", icon: "settings", run: go("settings") },
+  { label: tr("Servidores conhecidos", "Known servers"), icon: "shield", run: go("knownHosts") },
+  { label: tr("Histórico", "History"), icon: "clock", run: go("logs") },
+  { label: tr("Ajustes", "Settings"), icon: "settings", run: go("settings") },
 ];
 
 function useEntries(query: string): Entry[] {
@@ -57,9 +58,9 @@ function useEntries(query: string): Entry[] {
     if (quick) {
       out.push({
         key: "quick",
-        section: "Conexão rápida",
-        label: `Conectar a ${quickLabel(quick)}`,
-        detail: "sem salvar",
+        section: tr("Conexão rápida", "Quick connect"),
+        label: tr(`Conectar a ${quickLabel(quick)}`, `Connect to ${quickLabel(quick)}`),
+        detail: tr("sem salvar", "without saving"),
         icon: icon("arrowRight"),
         run: () => openQuick(quick),
       });
@@ -71,7 +72,7 @@ function useEntries(query: string): Entry[] {
       .forEach((t) =>
         out.push({
           key: t.id,
-          section: "Abertos",
+          section: tr("Abertos", "Open"),
           label: tabTitle(t),
           icon: icon("terminal"),
           run: () => useTabs.getState().activate(t.id),
@@ -95,8 +96,8 @@ function useEntries(query: string): Entry[] {
       for (const h of found.slice(0, 3).filter((h) => h.protocol !== "telnet")) {
         out.push({
           key: `files-${h.id}`,
-          section: "Arquivos",
-          label: `Arquivos de ${h.label}`,
+          section: tr("Arquivos", "Files"),
+          label: tr(`Arquivos de ${h.label}`, `Files on ${h.label}`),
           icon: icon("folder"),
           run: () => openHostFiles(h),
         });
@@ -122,7 +123,7 @@ function useEntries(query: string): Entry[] {
     }
     actions
       .filter((a) => matches(query, a.label))
-      .forEach((a) => out.push({ key: a.label, section: "Ir para", label: a.label, icon: icon(a.icon), run: a.run }));
+      .forEach((a) => out.push({ key: a.label, section: tr("Ir para", "Go to"), label: a.label, icon: icon(a.icon), run: a.run }));
     return out;
   }, [query, hosts, tabs, inTab, snippets, workspaces]);
 }
@@ -152,13 +153,13 @@ function Palette() {
 
   return (
     <div className="palette-backdrop" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <div className="palette" role="dialog" aria-modal="true" aria-label="Paleta de comandos">
+      <div className="palette" role="dialog" aria-modal="true" aria-label={tr("Paleta de comandos", "Command palette")}>
         <div className="palette-input">
           <Icon name="search" size={17} />
           <input
             autoFocus
             value={query}
-            placeholder="Host, comando ou usuário@servidor"
+            placeholder={tr("Host, comando ou usuário@servidor", "Host, command or user@server")}
             spellCheck={false}
             role="combobox"
             aria-expanded="true"
@@ -195,7 +196,7 @@ function Palette() {
               </button>
             </li>
           ))}
-          {entries.length === 0 && <li className="none">Nada encontrado para “{query}”.</li>}
+          {entries.length === 0 && <li className="none">{tr("Nada encontrado para “", "Nothing found for “")}{query}”.</li>}
         </ul>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { tr } from "../../lib/i18n";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useState } from "react";
 import { errorMessage } from "../../api/errors";
@@ -12,10 +13,10 @@ import { useHosts } from "../../state/hostsStore";
 import { useUi } from "../../state/uiStore";
 
 const sources: { format: ImportFormat; title: string; hint: string; icon: IconName; path?: string }[] = [
-  { format: "sshConfig", title: "~/.ssh/config", hint: "Hosts, usuários, chaves e ProxyJump do OpenSSH", icon: "terminal", path: "~/.ssh/config" },
-  { format: "csv", title: "CSV", hint: "Com cabeçalho; aceita o modelo do Termius", icon: "list" },
-  { format: "putty", title: "PuTTY", hint: "Arquivo .reg exportado do Windows", icon: "server" },
-  { format: "mobaXterm", title: "MobaXterm", hint: "Sessões em .mxtsessions, .mobaconf ou .ini", icon: "server" },
+  { format: "sshConfig", title: "~/.ssh/config", hint: tr("Hosts, usuários, chaves e ProxyJump do OpenSSH", "OpenSSH hosts, usernames, keys and ProxyJump"), icon: "terminal", path: "~/.ssh/config" },
+  { format: "csv", title: "CSV", hint: tr("Com cabeçalho; aceita o modelo do Termius", "With a header; accepts the Termius template"), icon: "list" },
+  { format: "putty", title: "PuTTY", hint: tr("Arquivo .reg exportado do Windows", ".reg file exported from Windows"), icon: "server" },
+  { format: "mobaXterm", title: "MobaXterm", hint: tr("Sessões em .mxtsessions, .mobaconf ou .ini", "Sessions in .mxtsessions, .mobaconf or .ini"), icon: "server" },
 ];
 
 export function ImportDialog({ onClose }: { onClose: () => void }) {
@@ -25,7 +26,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
 
   const read = async (s: (typeof sources)[number]) => {
-    const path = s.path ?? (await open({ multiple: false, directory: false, title: `Importar de ${s.title}` }));
+    const path = s.path ?? (await open({ multiple: false, directory: false, title: tr(`Importar de ${s.title}`, `Import from ${s.title}`) }));
     if (typeof path !== "string") return;
     setError(null);
     try {
@@ -42,7 +43,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
     setBusy(true);
     try {
       const n = await importApi.commit(found!.filter((_, i) => chosen.has(i)));
-      useUi.getState().notify(plural(n, "host importado.", "hosts importados."));
+      useUi.getState().notify(plural(n, tr("host importado.", "host imported."), tr("hosts importados.", "hosts imported.")));
       onClose();
     } catch (e) {
       setError(errorMessage(e));
@@ -61,16 +62,16 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal
-      title={found ? "Escolha o que importar" : "Importar hosts"}
+      title={found ? tr("Escolha o que importar", "Choose what to import") : tr("Importar hosts", "Import hosts")}
       icon="import"
       width={560}
       onClose={onClose}
       footer={
         found && (
           <>
-            <button onClick={() => setFound(null)}>Voltar</button>
+            <button onClick={() => setFound(null)}>{tr("Voltar", "Back")}</button>
             <button className="primary" disabled={busy || chosen.size === 0} onClick={commit}>
-              Importar {chosen.size}
+              {tr("Importar ", "Import ")}{chosen.size}
             </button>
           </>
         )
@@ -102,7 +103,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                 <span className="chips">
                   {c.draft.group && <span className="chip">{c.draft.group}</span>}
                   {c.jumps.length > 0 && <span className="chip">via {c.jumps.join(" → ")}</span>}
-                  {c.duplicate && <span className="chip warn">já existe</span>}
+                  {c.duplicate && <span className="chip warn">{tr("já existe", "already exists")}</span>}
                 </span>
               </label>
             </li>

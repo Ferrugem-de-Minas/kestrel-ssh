@@ -1,22 +1,23 @@
+import { tr } from "../../lib/i18n";
 import type { Tunnel, TunnelKind } from "../../api/types";
 import { Icon } from "../../components/Icon";
 import { findHost } from "../../state/hostsStore";
 
 export const tunnelHelp: Record<TunnelKind, string> = {
-  local: "Abre uma porta aqui que leva a um serviço alcançado pelo servidor. Bom para acessar um banco de dados fechado.",
-  remote: "Abre uma porta no servidor que leva a um serviço deste computador. Bom para mostrar um site em desenvolvimento.",
-  dynamic: "Cria um proxy SOCKS5 aqui. O que passar por ele sai pela rede do servidor.",
+  local: tr("Abre uma porta aqui que leva a um serviço alcançado pelo servidor. Bom para acessar um banco de dados fechado.", "Opens a port here that leads to a service the server can reach. Good for accessing a private database."),
+  remote: tr("Abre uma porta no servidor que leva a um serviço deste computador. Bom para mostrar um site em desenvolvimento.", "Opens a port on the server that leads to a service on this computer. Good for showing a site in development."),
+  dynamic: tr("Cria um proxy SOCKS5 aqui. O que passar por ele sai pela rede do servidor.", "Creates a SOCKS5 proxy here. What goes through it leaves from the server's network."),
 };
 
 /** Por onde o tráfego passa, da esquerda para a direita. */
 export function TunnelRoute({ tunnel: t }: { tunnel: Tunnel }) {
-  const server = findHost(t.hostId)?.label ?? "Servidor";
-  const entry = t.bindPort || "porta";
-  const target = t.targetPort ? `${t.targetHost}:${t.targetPort}` : "endereço:porta";
+  const server = findHost(t.hostId)?.label ?? tr("Servidor", "Server");
+  const entry = t.bindPort || tr("porta", "port");
+  const target = t.targetPort ? `${t.targetHost}:${t.targetPort}` : tr("endereço:porta", "address:port");
   const stops: Record<TunnelKind, [string, string][]> = {
-    local: [["Aqui", `:${entry}`], [server, "ssh"], ["Destino", target]],
-    remote: [[server, `:${entry}`], ["Aqui", "ssh"], ["Destino", target]],
-    dynamic: [["Aqui", `:${entry}`], [server, "ssh"], ["Destino", "qualquer um"]],
+    local: [[tr("Aqui", "Here"), `:${entry}`], [server, "ssh"], [tr("Destino", "Destination"), target]],
+    remote: [[server, `:${entry}`], [tr("Aqui", "Here"), "ssh"], [tr("Destino", "Destination"), target]],
+    dynamic: [[tr("Aqui", "Here"), `:${entry}`], [server, "ssh"], [tr("Destino", "Destination"), tr("qualquer um", "anyone")]],
   };
   return (
     <div className="tunnel-route">

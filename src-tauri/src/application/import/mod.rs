@@ -117,7 +117,10 @@ impl ImportService {
             });
         }
         if list.is_empty() {
-            return Err(AppError::validation("Nenhum host encontrado neste arquivo"));
+            return Err(AppError::validation(crate::i18n::tr(
+                "Nenhum host encontrado neste arquivo",
+                "No hosts found in this file",
+            )));
         }
         Ok(list)
     }

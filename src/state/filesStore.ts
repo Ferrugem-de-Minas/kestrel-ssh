@@ -1,3 +1,4 @@
+import { tr } from "../lib/i18n";
 import { create } from "zustand";
 import { errorMessage } from "../api/errors";
 import { sessionsApi } from "../api/sessions";
@@ -17,8 +18,8 @@ export interface Side {
   error: string | null;
 }
 
-const local: Side = { kind: "local", hostId: null, name: "Este computador", sessionId: null, status: "ready", error: null };
-const none: Side = { ...local, kind: "none", name: "Escolher" };
+const local: Side = { kind: "local", hostId: null, name: tr("Este computador", "This computer"), sessionId: null, status: "ready", error: null };
+const none: Side = { ...local, kind: "none", name: tr("Escolher", "Choose") };
 
 interface FilesState {
   left: Side;

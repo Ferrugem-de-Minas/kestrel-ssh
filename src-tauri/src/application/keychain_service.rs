@@ -46,9 +46,12 @@ impl KeychainService {
     }
 
     pub fn key(&self, id: &str) -> AppResult<KeyEntry> {
-        self.keys
-            .get(id)?
-            .ok_or_else(|| AppError::not_found("a chave escolhida (foi apagada do chaveiro)"))
+        self.keys.get(id)?.ok_or_else(|| {
+            AppError::not_found(crate::i18n::tr(
+                "a chave escolhida (foi apagada do chaveiro)",
+                "the chosen key (it was deleted from the keychain)",
+            ))
+        })
     }
 
     pub fn generate(
@@ -85,8 +88,9 @@ impl KeychainService {
             .into_iter()
             .find(|k| k.fingerprint == material.fingerprint)
         {
-            return Err(AppError::validation(format!(
+            return Err(AppError::validation(crate::trf!(
                 "Esta chave já está no chaveiro como \"{}\"",
+                "This key is already in the keychain as \"{}\"",
                 k.label
             )));
         }
@@ -147,7 +151,7 @@ impl KeychainService {
                 .filter(|i| i.key_id.as_deref() == Some(id))
                 .map(|i| i.label),
         );
-        ensure_unused("A chave", &users)?;
+        ensure_unused(crate::i18n::tr("A chave", "The key"), &users)?;
         self.secrets.delete(&secret_key::private_key(id))?;
         self.secrets.delete(&secret_key::passphrase(id))?;
         self.keys.delete(id)
@@ -156,7 +160,12 @@ impl KeychainService {
     pub fn private_pem(&self, id: &str) -> AppResult<String> {
         self.secrets
             .get(&secret_key::private_key(id))?
-            .ok_or_else(|| AppError::secret("a parte privada desta chave não está no cofre"))
+            .ok_or_else(|| {
+                AppError::secret(crate::i18n::tr(
+                    "a parte privada desta chave não está no cofre",
+                    "the private part of this key is not in the vault",
+                ))
+            })
     }
 
     pub fn identities(&self) -> AppResult<Vec<Identity>> {
@@ -166,9 +175,12 @@ impl KeychainService {
     }
 
     pub fn identity(&self, id: &str) -> AppResult<Identity> {
-        self.identities
-            .get(id)?
-            .ok_or_else(|| AppError::not_found("a identidade escolhida (foi apagada)"))
+        self.identities.get(id)?.ok_or_else(|| {
+            AppError::not_found(crate::i18n::tr(
+                "a identidade escolhida (foi apagada)",
+                "the chosen identity (it was deleted)",
+            ))
+        })
     }
 
     pub fn save_identity(
@@ -184,7 +196,10 @@ impl KeychainService {
         let id = id.unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
         let username = draft.username.trim().to_string();
         if username.is_empty() {
-            return Err(AppError::validation("Informe o usuário da identidade"));
+            return Err(AppError::validation(crate::i18n::tr(
+                "Informe o usuário da identidade",
+                "Enter the identity's username",
+            )));
         }
         let has_password = password.apply(&*self.secrets, &secret_key::identity(&id), had)?;
         let identity = Identity {
@@ -205,7 +220,10 @@ impl KeychainService {
         let auth = AuthMethod::Identity {
             identity_id: id.into(),
         };
-        ensure_unused("A identidade", &self.users_of(&auth)?)?;
+        ensure_unused(
+            crate::i18n::tr("A identidade", "The identity"),
+            &self.users_of(&auth)?,
+        )?;
         if self.identity(id)?.has_password {
             self.secrets.delete(&secret_key::identity(id))?;
         }
@@ -230,7 +248,10 @@ impl KeychainService {
 
 fn required_label(label: String) -> AppResult<String> {
     match label.trim() {
-        "" => Err(AppError::validation("Dê um nome à chave")),
+        "" => Err(AppError::validation(crate::i18n::tr(
+            "Dê um nome à chave",
+            "Give the key a name",
+        ))),
         l => Ok(l.to_string()),
     }
 }
@@ -239,8 +260,9 @@ fn ensure_unused(what: &str, users: &[String]) -> AppResult<()> {
     if users.is_empty() {
         return Ok(());
     }
-    Err(AppError::validation(format!(
+    Err(AppError::validation(crate::trf!(
         "{what} ainda é usada por: {}",
+        "{what} is still used by: {}",
         users.join(", ")
     )))
 }

@@ -1,3 +1,4 @@
+import { tr } from "../../lib/i18n";
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { errorMessage } from "../../api/errors";
 import { filesApi } from "../../api/files";
@@ -54,7 +55,7 @@ export function TextEditor({ endpoint, file, onClose, onSaved, onDownload }: Pro
 
   const close = async () => {
     const discard = () =>
-      dialogs.confirm("Descartar alterações", `"${file.name}" tem alterações não salvas.`, { danger: true, confirmLabel: "Descartar" });
+      dialogs.confirm(tr("Descartar alterações", "Discard changes"), tr(`"${file.name}" tem alterações não salvas.`, `"${file.name}" has unsaved changes.`), { danger: true, confirmLabel: tr("Descartar", "Discard") });
     if (!dirty || (await discard())) onClose();
   };
 
@@ -85,18 +86,18 @@ export function TextEditor({ endpoint, file, onClose, onSaved, onDownload }: Pro
                 onDownload();
               }}
             >
-              Baixar
+              {tr("Baixar", "Download")}
             </button>
           )}
-          <button onClick={close}>Fechar</button>
+          <button onClick={close}>{tr("Fechar", "Close")}</button>
           <button className="primary" disabled={!dirty || busy} onClick={write}>
-            {busy ? "Salvando…" : "Salvar"}
+            {busy ? tr("Salvando…", "Saving…") : tr("Salvar", "Save")}
           </button>
         </>
       }
     >
       {error && <p className="form-error">{error}</p>}
-      {saved === null && !error && <p className="none">Abrindo…</p>}
+      {saved === null && !error && <p className="none">{tr("Abrindo…", "Opening…")}</p>}
       {saved !== null && (
         <textarea
           className="text-editor"
@@ -104,7 +105,7 @@ export function TextEditor({ endpoint, file, onClose, onSaved, onDownload }: Pro
           value={text}
           spellCheck={false}
           wrap="off"
-          aria-label={`Conteúdo de ${file.name}`}
+          aria-label={tr(`Conteúdo de ${file.name}`, `Contents of ${file.name}`)}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKeyDown}
         />

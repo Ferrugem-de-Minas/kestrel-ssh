@@ -60,7 +60,12 @@ impl VaultCipher for PasswordCipher {
     }
 
     fn open(&self, password: &str, sealed: &str) -> AppResult<Vec<u8>> {
-        let not_backup = || AppError::validation("Este arquivo não é um backup do Kestrel");
+        let not_backup = || {
+            AppError::validation(crate::i18n::tr(
+                "Este arquivo não é um backup do Kestrel",
+                "This file is not a Kestrel backup",
+            ))
+        };
         let e: Envelope = serde_json::from_str(sealed).map_err(|_| not_backup())?;
         if e.format != FORMAT || e.version != 1 {
             return Err(not_backup());
@@ -75,7 +80,12 @@ impl VaultCipher for PasswordCipher {
                     aad: FORMAT.as_bytes(),
                 },
             )
-            .map_err(|_| AppError::validation("Senha do backup incorreta ou arquivo alterado"))
+            .map_err(|_| {
+                AppError::validation(crate::i18n::tr(
+                    "Senha do backup incorreta ou arquivo alterado",
+                    "Wrong backup password or modified file",
+                ))
+            })
     }
 }
 

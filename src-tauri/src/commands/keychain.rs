@@ -43,10 +43,20 @@ pub fn key_import(
     save_passphrase: bool,
 ) -> CmdResult<KeyEntry> {
     let pem = match (pem, path) {
-        (_, Some(path)) => std::fs::read_to_string(&path)
-            .map_err(|e| AppError::validation(format!("Não consegui ler {path}: {e}")))?,
+        (_, Some(path)) => std::fs::read_to_string(&path).map_err(|e| {
+            AppError::validation(crate::trf!(
+                "Não consegui ler {path}: {e}",
+                "Couldn't read {path}: {e}"
+            ))
+        })?,
         (Some(pem), None) => pem,
-        (None, None) => return Err(AppError::validation("Escolha ou cole uma chave").into()),
+        (None, None) => {
+            return Err(AppError::validation(crate::i18n::tr(
+                "Escolha ou cole uma chave",
+                "Choose or paste a key",
+            ))
+            .into())
+        }
     };
     Ok(state
         .keychain
@@ -99,8 +109,9 @@ pub async fn key_install(
     connected.connection.disconnect().await;
     let out = out?;
     if out.status != Some(0) {
-        return Err(AppError::ssh(format!(
+        return Err(AppError::ssh(crate::trf!(
             "O servidor não aceitou a chave: {}",
+            "The server didn't accept the key: {}",
             out.stderr.trim()
         ))
         .into());

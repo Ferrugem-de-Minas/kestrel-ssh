@@ -1,3 +1,4 @@
+import { tr } from "../../lib/i18n";
 import { errorMessage } from "../../api/errors";
 import { filesApi } from "../../api/files";
 import type { Endpoint } from "../../api/types";
@@ -11,9 +12,9 @@ export async function confirmOverwrite(endpoint: Endpoint, dir: string, files: s
     const existing = new Set((await filesApi.list(endpoint, dir)).map((e) => e.name));
     const clash = files.map(baseName).filter((n) => existing.has(n));
     if (clash.length === 0) return true;
-    const names = clash.slice(0, 3).join(", ") + (clash.length > 3 ? ` e mais ${clash.length - 3}` : "");
-    return await dialogs.confirm("Substituir no destino", `Já existe no destino: ${names}. Arquivos com o mesmo nome serão substituídos.`, {
-      confirmLabel: "Substituir",
+    const names = clash.slice(0, 3).join(", ") + (clash.length > 3 ? tr(` e mais ${clash.length - 3}`, ` and ${clash.length - 3} more`) : "");
+    return await dialogs.confirm(tr("Substituir no destino", "Replace at the destination"), tr(`Já existe no destino: ${names}. Arquivos com o mesmo nome serão substituídos.`, `Already at the destination: ${names}. Files with the same name will be replaced.`), {
+      confirmLabel: tr("Substituir", "Replace"),
     });
   } catch (e) {
     useUi.getState().notify(errorMessage(e), "error");

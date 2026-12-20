@@ -1,3 +1,4 @@
+import { tr } from "../../lib/i18n";
 import { useState } from "react";
 import { create } from "zustand";
 import { Icon } from "../../components/Icon";
@@ -33,8 +34,8 @@ function SearchBar({ paneId }: { paneId: string }) {
       <input
         autoFocus
         value={text}
-        placeholder="Buscar no terminal"
-        aria-label="Buscar no terminal"
+        placeholder={tr("Buscar no terminal", "Search in the terminal")}
+        aria-label={tr("Buscar no terminal", "Search in the terminal")}
         aria-invalid={missing}
         onChange={(e) => {
           setText(e.target.value);
@@ -45,13 +46,13 @@ function SearchBar({ paneId }: { paneId: string }) {
           if (e.key === "Enter") find(text, !e.shiftKey);
         }}
       />
-      <button className="icon-btn" aria-label="Anterior" title="Anterior (Enter)" onClick={() => find(text, true)}>
+      <button className="icon-btn" aria-label={tr("Anterior", "Previous")} title={tr("Anterior (Enter)", "Previous (Enter)")} onClick={() => find(text, true)}>
         <Icon name="up" size={14} />
       </button>
-      <button className="icon-btn" aria-label="Próximo" title="Próximo (Shift Enter)" onClick={() => find(text, false)}>
+      <button className="icon-btn" aria-label={tr("Próximo", "Next")} title={tr("Próximo (Shift Enter)", "Next (Shift Enter)")} onClick={() => find(text, false)}>
         <Icon name="down" size={14} />
       </button>
-      <button className="icon-btn" aria-label="Fechar busca" onClick={close}>
+      <button className="icon-btn" aria-label={tr("Fechar busca", "Close search")} onClick={close}>
         <Icon name="x" size={14} />
       </button>
     </div>

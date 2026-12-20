@@ -95,9 +95,11 @@ impl RusshConnector {
 
         let mut handle = match tokio::time::timeout(CONNECT_TIMEOUT, connecting).await {
             Err(_) => {
-                return Err(AppError::ssh(format!(
+                return Err(AppError::ssh(crate::trf!(
                     "Tempo esgotado ao conectar em {}:{}",
-                    hop.hostname, hop.port
+                    "Timed out connecting to {}:{}",
+                    hop.hostname,
+                    hop.port
                 )))
             }
             Ok(Err(e)) => {
@@ -138,7 +140,10 @@ impl RusshConnector {
             }
             Credential::KeyFile { path, passphrase } => {
                 let pem = std::fs::read_to_string(path).map_err(|e| {
-                    AppError::validation(format!("Não consegui ler a chave {path}: {e}"))
+                    AppError::validation(crate::trf!(
+                        "Não consegui ler a chave {path}: {e}",
+                        "Couldn't read the key {path}: {e}"
+                    ))
                 })?;
                 let key = decode_key(&pem, passphrase.as_deref(), hop)?;
                 publickey(handle, user, key, None).await?
@@ -153,7 +158,12 @@ impl RusshConnector {
                     .as_deref()
                     .map(Certificate::from_openssh)
                     .transpose()
-                    .map_err(|e| AppError::validation(format!("Certificado inválido: {e}")))?;
+                    .map_err(|e| {
+                        AppError::validation(crate::trf!(
+                            "Certificado inválido: {e}",
+                            "Invalid certificate: {e}"
+                        ))
+                    })?;
                 publickey(handle, user, key, certificate).await?
             }
             Credential::Agent => agent::authenticate(handle, &user).await?,
@@ -196,7 +206,7 @@ impl RusshConnector {
                     hop,
                     String::new(),
                     String::new(),
-                    vec![("Senha".into(), false)],
+                    vec![(crate::i18n::tr("Senha", "Password").into(), false)],
                 )
                 .await?;
             let pw = answers.into_iter().next().unwrap_or_default();
@@ -300,7 +310,10 @@ fn decode_key(pem: &str, passphrase: Option<&str>, hop: &Hop) -> AppResult<Priva
             label: hop.label.clone(),
             passphrase: true,
         },
-        other => AppError::validation(format!("Chave inválida: {other}")),
+        other => AppError::validation(crate::trf!(
+            "Chave inválida: {other}",
+            "Invalid key: {other}"
+        )),
     })
 }
 
@@ -350,9 +363,12 @@ impl SshConnector for RusshConnector {
                 .await?;
             route.push_front(next);
         }
-        let handle = route
-            .pop_front()
-            .ok_or_else(|| AppError::ssh("caminho de conexão vazio"))?;
+        let handle = route.pop_front().ok_or_else(|| {
+            AppError::ssh(crate::i18n::tr(
+                "caminho de conexão vazio",
+                "empty connection path",
+            ))
+        })?;
         Ok(Arc::new(RusshConnection {
             handle: Arc::new(handle),
             route,
@@ -417,7 +433,12 @@ impl SshConnection for RusshConnection {
         };
         tokio::time::timeout(EXEC_TIMEOUT, run)
             .await
-            .map_err(|_| AppError::ssh("O comando demorou demais"))?
+            .map_err(|_| {
+                AppError::ssh(crate::i18n::tr(
+                    "O comando demorou demais",
+                    "The command took too long",
+                ))
+            })?
             .map_err(AppError::ssh)
     }
 

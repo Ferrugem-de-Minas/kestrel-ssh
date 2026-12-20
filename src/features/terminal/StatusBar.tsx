@@ -1,3 +1,4 @@
+import { tr } from "../../lib/i18n";
 import { useEffect, useState } from "react";
 import type { PtySize } from "../../api/types";
 import { hostAddress, osName } from "../../lib/hostColor";
@@ -6,10 +7,10 @@ import { useHosts } from "../../state/hostsStore";
 import { paneHostId, type PaneStatus, type Tab } from "../../state/tabsStore";
 
 const statusText: Record<PaneStatus, string> = {
-  connecting: "Conectando…",
-  connected: "Conectado",
-  closed: "Desconectado",
-  error: "Falha na conexão",
+  connecting: tr("Conectando…", "Connecting…"),
+  connected: tr("Conectado", "Connected"),
+  closed: tr("Desconectado", "Disconnected"),
+  error: tr("Falha na conexão", "Connection failed"),
 };
 
 /** Linha de baixo: estado, endereço, caminho e tamanho do terminal ativo. */
@@ -37,7 +38,7 @@ export function StatusBar({ tab }: { tab: Tab }) {
       </span>
       <span className="mono">{host ? hostAddress(host) : pane.title}</span>
       {!!jumps?.length && <span>via {jumps.join(" → ")}</span>}
-      {host?.agentForwarding && <span>agente encaminhado</span>}
+      {host?.agentForwarding && <span>{tr("agente encaminhado", "agent forwarded")}</span>}
       <span className="spacer" />
       {os && <span>{os}</span>}
       {size && (
