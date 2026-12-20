@@ -30,8 +30,8 @@ function detailOf({ status, error, progress: p }: Transfer) {
   if (status === "cancelled") return tr("Cancelada", "Canceled");
   if (status === "error") return error;
   if (!p) return tr("Preparando…", "Preparing…");
-  const files = p.filesTotal > 1 ? ` · ${p.filesDone}/${p.filesTotal} arquivos` : "";
-  return `${formatSize(p.transferred)} de ${formatSize(p.total)}${files}`;
+  const files = p.filesTotal > 1 ? tr(` · ${p.filesDone}/${p.filesTotal} arquivos`, ` · ${p.filesDone}/${p.filesTotal} files`) : "";
+  return tr(`${formatSize(p.transferred)} de ${formatSize(p.total)}`, `${formatSize(p.transferred)} of ${formatSize(p.total)}`) + files;
 }
 
 function Row({ transfer: t }: { transfer: Transfer }) {

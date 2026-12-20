@@ -17,7 +17,7 @@ export function TunnelRoute({ tunnel: t }: { tunnel: Tunnel }) {
   const stops: Record<TunnelKind, [string, string][]> = {
     local: [[tr("Aqui", "Here"), `:${entry}`], [server, "ssh"], [tr("Destino", "Destination"), target]],
     remote: [[server, `:${entry}`], [tr("Aqui", "Here"), "ssh"], [tr("Destino", "Destination"), target]],
-    dynamic: [[tr("Aqui", "Here"), `:${entry}`], [server, "ssh"], [tr("Destino", "Destination"), tr("qualquer um", "anyone")]],
+    dynamic: [[tr("Aqui", "Here"), `:${entry}`], [server, "ssh"], [tr("Destino", "Destination"), tr("qualquer um", "any")]],
   };
   return (
     <div className="tunnel-route">
