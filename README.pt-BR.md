@@ -4,6 +4,10 @@
 
 Cliente SSH de desktop feito com **Tauri 2**, **Rust** e **React**. Guarda seus servidores, abre vários terminais lado a lado, copia arquivos, mantém túneis e guarda senhas e chaves só no cofre do sistema operacional.
 
+> **Leve na memória: o Kestrel usa cerca de 42 MB de RAM.**
+> Sem Electron e sem Chromium embutido: a janela usa o WebKit que o Linux já tem, e o resto roda em Rust.
+> Medido no Ubuntu 24.04 depois de um dia aberto, somando todos os processos do app (PSS).
+
 A interface segue o idioma do sistema: português ou inglês.
 
 ![Hosts](docs/inicio.png)
