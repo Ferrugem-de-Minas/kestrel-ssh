@@ -7,6 +7,7 @@ export type AppError =
   | { kind: "secret"; message: string }
   | { kind: "secretRequired"; message: string; hostId: string; label: string; passphrase: boolean }
   | { kind: "authFailed"; message: string; hostId: string; label: string; withPassword: boolean }
+  | { kind: "teamLocked"; message: string; teamId: string; name: string }
   | { kind: "cancelled"; message: string }
   | { kind: "hostKeyUnknown"; message: string; host: string; port: number; algorithm: string; fingerprint: string }
   | { kind: "hostKeyChanged"; message: string; host: string; port: number; algorithm: string; fingerprint: string }

@@ -2,7 +2,8 @@ import { beforeEach, expect, it, vi } from "vitest";
 import tools from "./tools.json";
 
 // Um backend de mentira, com o que os comandos do Rust fariam.
-const db = vi.hoisted(() => ({ hosts: [] as any[], groups: [] as any[], snippets: [] as any[], files: {} as Record<string, string>, calls: [] as any[], next: 1 }));
+const db = vi.hoisted(() => ({ hosts: [] as any[], groups: [] as any[], snippets: [] as any[], files: {} as Record<string, string>, calls: [] as any[], next: 1, teams: [] as any[], teamLocked: false }));
+const report = vi.hoisted(() => (r: any) => ({ sent: [], received: [], deletedHere: [], deletedThere: [], conflicts: [], warnings: [], askDeletions: [], ...r }));
 vi.hoisted(() => {
   const g = globalThis as any;
   g.window = { matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {}, removeEventListener() {} };
@@ -44,6 +45,15 @@ vi.mock("@tauri-apps/api/core", () => ({
         db.snippets = [...db.snippets.filter((x) => x.id !== s.id), s];
         return s;
       }
+      case "teams_list": return structuredClone(db.teams);
+      case "team_create":
+        db.teams = [{ ...a.team, id: "t1", lastSync: 1 }];
+        return report({ sent: ["web"] });
+      case "team_unlock": return void (db.teamLocked = false);
+      case "team_leave": return void (db.teams = []);
+      case "team_sync":
+        if (db.teamLocked) throw { kind: "teamLocked", message: "senha nova", teamId: "t1", name: "Ops" };
+        return report(a.choices["h-web"] ? { received: ["web"] } : { conflicts: [{ item: "h-web", label: "web", kind: "host", deletedHere: false, deletedThere: false }] });
       case "session_open": return { sessionId: "ses1", warning: null };
       case "session_exec": return { stdout: "up 3 days\nDB_PASSWORD=hunter22\n", stderr: "", status: 0 };
       case "fs_list": return Object.keys(db.files).map((path) => ({ name: path.split("/").pop(), path, isDir: false, isSymlink: false, size: 1, modified: 0, permissions: 0o644 }));
@@ -61,7 +71,7 @@ const { useSnippets } = await import("../state/vaultStores");
 const go = (name: string, args: any = {}, call = testCall()) => run(handlers, name, args, call);
 
 beforeEach(async () => {
-  Object.assign(db, { hosts: [], groups: [], snippets: [], files: {}, calls: [] });
+  Object.assign(db, { hosts: [], groups: [], snippets: [], files: {}, calls: [], teams: [], teamLocked: false });
   history.set([]);
   await useHosts.getState().load();
   await useSnippets.getState().load();
@@ -69,10 +79,10 @@ beforeEach(async () => {
 
 it("toda ferramenta descrita existe, e todo comando do app tem ferramenta", async () => {
   expect(Object.keys(handlers).sort()).toEqual(tools.map((t) => t.name).sort());
-  const sources = Object.values(import.meta.glob("./{common,hosts,terminals,files,vault}.ts", { query: "?raw", import: "default", eager: true })).join("\n");
+  const sources = Object.values(import.meta.glob("./{common,hosts,terminals,files,vault,teams}.ts", { query: "?raw", import: "default", eager: true })).join("\n");
   const apis = {
     ...(await import("../api/files")), ...(await import("../api/keychain")), ...(await import("../api/knownHosts")), ...(await import("../api/sessions")),
-    ...(await import("../api/snippets")), ...(await import("../api/tunnels")), ...(await import("../api/vault")), ...(await import("../api/hosts")),
+    ...(await import("../api/snippets")), ...(await import("../api/tunnels")), ...(await import("../api/vault")), ...(await import("../api/hosts")), ...(await import("../api/teams")),
   } as Record<string, object>;
   const missing = Object.entries(apis).flatMap(([name, api]) => Object.keys(api).map((m) => `${name}.${m}`)).filter((call) => !sources.includes(call));
   // O resto passa pelas stores e pelos fluxos das telas, ou é trabalho interno do terminal.
@@ -82,6 +92,7 @@ it("toda ferramenta descrita existe, e todo comando do app tem ferramenta", asyn
     "hostsApi.create", "hostsApi.remove", // state/hostsStore
     "sessionsApi.answerPrompt", "sessionsApi.detectOs", "sessionsApi.resize", "sessionsApi.shellHistory", "sessionsApi.write", // terminal
     "snippetsApi.remove", "tunnelsApi.statuses", "tunnelsApi.stop",
+    "teamsApi.list", "teamsApi.sync", // state/teamsStore
   ];
   expect(missing.filter((m) => !elsewhere.includes(m))).toEqual([]);
 });
@@ -142,4 +153,26 @@ it("snippet confere as variáveis antes de rodar", async () => {
   await go("create_host", { label: "web", address: "web.example.com" });
   await expect(go("run_snippet", { snippet: "deploy", hosts: ["web"] })).rejects.toThrow("version");
   await expect(go("run_snippet", { snippet: "deploy", hosts: ["web"], variables: { nope: "1" } })).rejects.toThrow('no variable "nope"');
+});
+
+it("cofre de equipe: senha na janela, conflito escolhido pela pessoa", async () => {
+  const typing = () => testCall(({ fields }) => Object.fromEntries(fields.map((f) => [f.key, "uma senha comprida"])));
+  const make = { name: "Ops", group: "Prod", git_url: "git@git.example.com:x.git" };
+  await expect(go("create_team_vault", { ...make, folder: "/x" }, typing())).rejects.toThrow("either");
+  const reply = await go("create_team_vault", make, typing());
+  expect(db.calls.find(([c]) => c === "team_create")[1]).toMatchObject({ password: "uma senha comprida", team: { secrets: true } });
+  expect(reply + JSON.stringify(history.get())).not.toContain("comprida");
+
+  await expect(go("sync_team_vault", { vault: "ops", resolve: [{ item: "h-web", keep: "mine" }] })).rejects.toThrow("sync without");
+  expect(await go("sync_team_vault", { vault: "ops" })).toContain("h-web");
+  const call = testCall();
+  expect(await go("sync_team_vault", { vault: "ops", resolve: [{ item: "h-web", keep: "theirs" }] }, call)).toContain("web");
+  expect(call.asked[0]).toContain("web: vale o que está no cofre");
+  await expect(go("sync_team_vault", { vault: "ops", allow_deletions: true })).rejects.toThrow("did not ask");
+
+  db.teamLocked = true;
+  await go("sync_team_vault", { vault: "ops" }, typing());
+  expect(db.calls.some(([c]) => c === "team_unlock")).toBe(true);
+  await go("leave_team_vault", { vault: "Ops" });
+  expect(await go("list_team_vaults")).toContain("not in any");
 });

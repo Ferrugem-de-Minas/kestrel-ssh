@@ -8,9 +8,10 @@ use serde::{de::DeserializeOwned, Serialize};
 use crate::application::{
     backup_service::Repositories,
     ports::{AuthPrompter, Repository, SecretStore},
+    team_service::TeamRepositories,
     BackupService, ConnectionService, HostService, ImportService, KeychainService,
-    KnownHostsService, LogService, SessionService, SnippetService, TransferService, TunnelService,
-    WorkspaceService,
+    KnownHostsService, LogService, SessionService, SnippetService, TeamService, TransferService,
+    TunnelService, WorkspaceService,
 };
 use crate::domain::{AppResult, Entity};
 use crate::infrastructure::{
@@ -19,6 +20,7 @@ use crate::infrastructure::{
     persistence::JsonRepository,
     recordings::RecordingDir,
     ssh::{RusshConnector, SshKeyTool},
+    team_files::TeamDirs,
     terminal::SystemTerminals,
     vault_cipher::PasswordCipher,
 };
@@ -39,6 +41,7 @@ pub struct AppState {
     pub logs: Arc<LogService>,
     pub backup: Arc<BackupService>,
     pub import: Arc<ImportService>,
+    pub teams: Arc<TeamService>,
 }
 
 fn open<T: Entity + Serialize + DeserializeOwned>(
@@ -98,7 +101,21 @@ impl AppState {
             Arc::new(SystemTerminals),
             Arc::new(LocalFs),
         ));
+        let teams = Arc::new(TeamService::new(
+            TeamRepositories {
+                teams: open(data_dir, "teams.json")?,
+                hosts: repos.hosts.clone(),
+                groups: repos.groups.clone(),
+                keys: repos.keys.clone(),
+                identities: repos.identities.clone(),
+                snippets: repos.snippets.clone(),
+            },
+            secrets.clone(),
+            Arc::new(PasswordCipher),
+            Arc::new(TeamDirs::new(data_dir.join("teams"))),
+        ));
         Ok(Self {
+            teams,
             transfers: Arc::new(TransferService::new(sessions.clone())),
             tunnels: Arc::new(TunnelService::new(
                 repos.tunnels.clone(),

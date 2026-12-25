@@ -8,6 +8,7 @@ import { isMac, shortcutList } from "../../lib/shortcuts";
 import { useHistory } from "../../state/historyStore";
 import { defaults, useSettings } from "../../state/settingsStore";
 import { BackupSettings } from "./BackupSettings";
+import { TeamSettings } from "./TeamSettings";
 import { ThemePicker } from "./ThemePicker";
 
 const fonts = ["JetBrains Mono Variable", "Fira Code", "Cascadia Code", "Source Code Pro", "Hack", "Ubuntu Mono", "DejaVu Sans Mono", "Menlo", "Consolas"];
@@ -27,6 +28,9 @@ export function SettingsPage() {
       </Block>
       <Block title={tr("Backup e outros computadores", "Backup and other computers")}>
         <BackupSettings />
+      </Block>
+      <Block title={tr("Cofres de equipe", "Team vaults")}>
+        <TeamSettings />
       </Block>
       <Block title={tr("Atalhos", "Shortcuts")}>
         <Shortcuts />

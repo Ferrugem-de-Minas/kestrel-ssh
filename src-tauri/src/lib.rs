@@ -21,7 +21,7 @@ use tauri::Manager;
 use std::sync::Arc;
 
 use commands::{
-    files, hosts, keychain, known_hosts, logs, prompts, sessions, snippets, tunnels, vault,
+    files, hosts, keychain, known_hosts, logs, prompts, sessions, snippets, teams, tunnels, vault,
     workspaces,
 };
 use infrastructure::secrets::KeyringSecretStore;
@@ -102,6 +102,13 @@ pub fn run() {
             logs::log_delete,
             logs::logs_clear,
             logs::log_recording,
+            teams::teams_list,
+            teams::team_create,
+            teams::team_join,
+            teams::team_leave,
+            teams::team_unlock,
+            teams::team_change_password,
+            teams::team_sync,
             vault::backup_export,
             vault::backup_import,
             vault::import_preview,

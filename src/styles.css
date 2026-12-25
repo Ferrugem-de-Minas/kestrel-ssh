@@ -2058,3 +2058,36 @@ progress::-moz-progress-bar {
     transition: none !important;
   }
 }
+
+/* ---------- Cofres de equipe ---------- */
+.team {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.team > .row {
+  flex-wrap: wrap;
+}
+.team .two-lines {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.team-place {
+  align-items: flex-start;
+}
+.team-place .field {
+  flex: 1;
+}
+.team-place > button {
+  margin-top: 23px;
+}
+.team-alert {
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--danger-soft);
+  overflow-wrap: anywhere;
+}

@@ -22,6 +22,7 @@ import { WorkspacesPage } from "./features/workspaces/WorkspacesPage";
 import { McpHost } from "./mcp/McpHost";
 import { listenAuthPrompts } from "./services/connectFlow";
 import { useHosts } from "./state/hostsStore";
+import { useTeams } from "./state/teamsStore";
 import { useUi, type VaultPage } from "./state/uiStore";
 import { useKeychain, useSnippets, useTunnels, useWorkspaces } from "./state/vaultStores";
 
@@ -46,6 +47,17 @@ function useTunnelWatch() {
   }, [active]);
 }
 
+/** Os cofres de equipe sincronizam ao abrir o app e de tempos em tempos. */
+const TEAM_SYNC = 5 * 60 * 1000;
+function useTeamSync() {
+  useEffect(() => {
+    const { load, syncAll } = useTeams.getState();
+    load().then(syncAll).catch((e) => useUi.getState().notify(errorMessage(e), "error"));
+    const timer = setInterval(() => void syncAll(), TEAM_SYNC);
+    return () => clearInterval(timer);
+  }, []);
+}
+
 export default function App() {
   const view = useUi((s) => s.view);
 
@@ -60,6 +72,7 @@ export default function App() {
 
   useGlobalShortcuts();
   useTunnelWatch();
+  useTeamSync();
 
   const Page = view.kind === "vault" ? pages[view.page] : null;
   return (

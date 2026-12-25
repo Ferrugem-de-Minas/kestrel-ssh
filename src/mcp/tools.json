@@ -2191,6 +2191,182 @@
     }
   },
   {
+    "name": "list_team_vaults",
+    "description": "Lists the team vaults of this computer: groups of hosts shared, encrypted, through a folder or a private Git repository, without a server. They sync by themselves every few minutes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_team_vault",
+    "description": "Shares a group of hosts with a team. All hosts of the group and its subgroups go to the vault, encrypted, including the ones created later. The user types the password of the vault in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the vault."
+        },
+        "group": {
+          "type": "string",
+          "description": "Path of the group to share."
+        },
+        "folder": {
+          "type": "string",
+          "description": "Absolute path of a network or synced folder. Use this or git_url."
+        },
+        "git_url": {
+          "type": "string",
+          "description": "Address of a private Git repository, without a password in it. Git uses the login of this computer. Use this or folder."
+        },
+        "share_passwords": {
+          "type": "boolean",
+          "description": "Share the saved passwords and private keys too. Default true. When false, each person uses their own login."
+        }
+      },
+      "required": [
+        "name",
+        "group"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "join_team_vault",
+    "description": "Joins a team vault that someone created. The user types its password in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "folder": {
+          "type": "string",
+          "description": "Absolute path of a network or synced folder. Use this or git_url."
+        },
+        "git_url": {
+          "type": "string",
+          "description": "Address of a private Git repository, without a password in it. Git uses the login of this computer. Use this or folder."
+        },
+        "group": {
+          "type": "string",
+          "description": "Group of this computer where the hosts appear. Default: the name of the vault. It can't have other hosts."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "sync_team_vault",
+    "description": "Syncs a team vault now and tells what was sent, received and deleted. What changed on both sides is a conflict and stays as it is until \"resolve\" says which one to keep: ask the user. If the password of the vault changed, the user types the new one in the Kestrel window.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "vault": {
+          "type": "string",
+          "description": "Id or name of the team vault."
+        },
+        "resolve": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "properties": {
+              "item": {
+                "type": "string",
+                "description": "The item of the conflict, from the last sync."
+              },
+              "keep": {
+                "type": "string",
+                "enum": [
+                  "mine",
+                  "theirs"
+                ],
+                "description": "mine: what is on this computer. theirs: what is in the vault."
+              }
+            },
+            "required": [
+              "item",
+              "keep"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "allow_deletions": {
+          "type": "boolean",
+          "description": "Go ahead with the many deletions that the last sync reported in would_delete."
+        }
+      },
+      "required": [
+        "vault"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "change_team_vault_password",
+    "description": "Changes the password and the key of a team vault and encrypts it again, for when someone leaves the team. The others have to type the new password.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "vault": {
+          "type": "string",
+          "description": "Id or name of the team vault."
+        }
+      },
+      "required": [
+        "vault"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "leave_team_vault",
+    "description": "Stops syncing a team vault. The hosts stay on this computer and in the vault.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "vault": {
+          "type": "string",
+          "description": "Id or name of the team vault."
+        }
+      },
+      "required": [
+        "vault"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "open_page",
     "description": "Shows a page or the editor of a host in the Kestrel window.",
     "inputSchema": {

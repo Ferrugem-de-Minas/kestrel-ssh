@@ -222,3 +222,38 @@ export interface AuthPrompt {
   instructions: string;
   fields: { label: string; echo: boolean }[];
 }
+
+export type TeamLocation = { type: "folder"; path: string } | { type: "git"; url: string };
+
+/** Cofre de equipe: um grupo de hosts compartilhado, cifrado, por uma pasta ou um repositório. */
+export interface Team {
+  id: string;
+  name: string;
+  location: TeamLocation;
+  group: string;
+  secrets: boolean;
+  lastSync: number | null;
+}
+
+export type NewTeam = Pick<Team, "name" | "location" | "group" | "secrets">;
+
+export type TeamChoice = "mine" | "theirs";
+
+export interface TeamConflict {
+  item: string;
+  label: string;
+  kind: "host" | "group" | "key" | "identity" | "snippet";
+  deletedHere: boolean;
+  deletedThere: boolean;
+}
+
+export interface SyncReport {
+  sent: string[];
+  received: string[];
+  deletedHere: string[];
+  deletedThere: string[];
+  conflicts: TeamConflict[];
+  warnings: string[];
+  /** Exclusões demais para fazer sem perguntar. Com algo aqui, nada foi mudado. */
+  askDeletions: string[];
+}

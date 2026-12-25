@@ -6,5 +6,6 @@ pub mod persistence;
 pub mod recordings;
 pub mod secrets;
 pub mod ssh;
+pub mod team_files;
 pub mod terminal;
 pub mod vault_cipher;

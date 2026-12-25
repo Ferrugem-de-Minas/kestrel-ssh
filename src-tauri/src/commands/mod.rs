@@ -10,6 +10,7 @@ pub mod logs;
 pub mod prompts;
 pub mod sessions;
 pub mod snippets;
+pub mod teams;
 pub mod tunnels;
 pub mod vault;
 pub mod workspaces;

@@ -34,4 +34,11 @@ portable-pty = "0.9"
 serial2 = "0.2"
 aes-gcm = "0.11"
 argon2 = "0.6"
+sha2 = "0.11"
 rand = "0.10"
+
+# Sem otimização, cada senha dos testes leva segundos.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3

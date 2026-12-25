@@ -29,6 +29,7 @@ A interface segue o idioma do sistema: português ou inglês.
 - **Importar** de `~/.ssh/config`, CSV, PuTTY e MobaXterm.
 - **Chaveiro**: gerar (Ed25519, ECDSA, RSA), importar (OpenSSH, PEM, PuTTY), instalar num host e exportar chaves.
 - **Backup cifrado** com tudo dentro, para levar a outro computador.
+- **Cofres de equipe sem servidor**: compartilhe um grupo de hosts, com as senhas e chaves se quiser, por um repositório Git privado ou uma pasta em comum.
 
 **Trabalhar**
 
@@ -80,7 +81,7 @@ Os nomes das ferramentas e as respostas para o Claude são sempre em inglês. O 
 | SSH | [`russh`](https://crates.io/crates/russh) 0.66 | Cliente SSH assíncrono em Rust puro (sem libssh2/OpenSSL em C), mantido ativamente, roda sobre o Tokio que o Tauri já usa. |
 | SFTP | [`russh-sftp`](https://crates.io/crates/russh-sftp) | Fala SFTP sobre um canal do próprio russh, então reaproveita a conexão da aba. |
 | Terminal local e serial | `portable-pty` e `serial2` | Cobrem os três sistemas sem código próprio por plataforma. |
-| Backup | `argon2` + `aes-gcm` | Chave derivada da senha, conteúdo cifrado e autenticado. |
+| Backup e cofres de equipe | `argon2` + `aes-gcm` | Chave derivada da senha, conteúdo cifrado e autenticado. |
 | Segredos | [`keyring`](https://crates.io/crates/keyring) 4 | Uma API para os cofres nativos dos três sistemas. |
 | Terminal | xterm.js 6 + addons fit, search e web-links | O mesmo motor de terminal do VS Code. |
 | UI | React 19 + TypeScript + Zustand | Estado simples e tipado, sem boilerplate. |
@@ -131,8 +132,8 @@ Versão em texto, para quem lê no terminal:
 | Pasta | Papel | Depende de |
 | --- | --- | --- |
 | `domain/` | Tipos e regras puras: `Host` e sua validação, `AuthMethod`, `AppError`, `known_host::verify` (decide *confiável / desconhecida / mudou*), ordenação de arquivos remotos. Tudo testável sem I/O. | nada |
-| `application/` | Casos de uso: `HostService` (CRUD; o segredo vai para o cofre e é apagado junto com o host), `ConnectionService` (resolve grupo, saltos e credenciais e conecta), `SessionService` (sessões vivas), `TransferService`, `TunnelService`, `KeychainService`, `LogService`, `BackupService` e os importadores em `import/`. Em `ports.rs` ficam os traits que a infraestrutura implementa. | `domain` |
-| `infrastructure/` | Adaptadores: `ssh/` (russh: conexão, saltos, proxy, agente, túneis, shell e SFTP), `terminal/` (local, serial, Telnet), `vault_cipher.rs` (backup), `secrets/` (keyring), `persistence/` (coleções JSON com escrita atômica), `known_hosts_file.rs` (formato OpenSSH). | `domain`, `application::ports` |
+| `application/` | Casos de uso: `HostService` (CRUD; o segredo vai para o cofre e é apagado junto com o host), `ConnectionService` (resolve grupo, saltos e credenciais e conecta), `SessionService` (sessões vivas), `TransferService`, `TunnelService`, `KeychainService`, `LogService`, `BackupService`, `TeamService` (cofres de equipe) e os importadores em `import/`. Em `ports.rs` ficam os traits que a infraestrutura implementa. | `domain` |
+| `infrastructure/` | Adaptadores: `ssh/` (russh: conexão, saltos, proxy, agente, túneis, shell e SFTP), `terminal/` (local, serial, Telnet), `vault_cipher.rs` (backup e cofres de equipe), `team_files.rs` (a pasta ou o repositório Git de um cofre), `secrets/` (keyring), `persistence/` (coleções JSON com escrita atômica), `known_hosts_file.rs` (formato OpenSSH). | `domain`, `application::ports` |
 | `commands/` | Comandos `#[tauri::command]` finos: convertem tipos e erros, sem regra de negócio. `sessions.rs` implementa o port `SessionSink` com um `tauri::ipc::Channel`. | `application` |
 | `state.rs` | Raiz de composição: único lugar que conhece as implementações concretas e as injeta nos serviços. | tudo |
 
@@ -181,7 +182,7 @@ Detalhes que importam:
 
 ## Segurança
 
-- Nenhuma senha, passphrase ou chave do chaveiro em disco: só no cofre do sistema, com o serviço `dev.kestrel.ssh`. A exceção é o backup, cifrado com a senha que você escolher.
+- Nenhuma senha, passphrase ou chave do chaveiro em disco: só no cofre do sistema, com o serviço `dev.kestrel.ssh`. As exceções são o backup e os cofres de equipe, cifrados com a senha que você escolher.
 - A gravação de terminais vem desligada: a saída fica em disco sem cifra e pode conter segredos.
 - Encaminhar o ssh-agent deixa quem administra o servidor usar suas chaves enquanto você está conectado. Vem desligado.
 - known_hosts próprio do app, no formato do OpenSSH, sem mexer no seu `~/.ssh/known_hosts`.
@@ -260,9 +261,19 @@ cargo test --test ssh_integration -- --nocapture
 
 `KESTREL_IT_INTERACTIVE_PORT` é opcional: uma porta do sshd que só aceita o modo interativo.
 
+## Cofres de equipe
+
+Em **Ajustes → Cofres de equipe**, escolha um grupo, uma senha e onde o cofre fica: um repositório Git privado (o Kestrel usa o login do Git do seu computador) ou uma pasta que todos enxergam, como uma pasta de rede, Syncthing ou Nextcloud. As outras pessoas usam **Entrar num cofre** e digitam a mesma senha.
+
+- Tudo é cifrado antes de sair do seu computador, um arquivo por item. Quem guarda os arquivos vê quantos itens há e quando mudaram, mas não os nomes dos hosts nem o conteúdo.
+- Os cofres sincronizam ao abrir o app, a cada cinco minutos e em **Sincronizar**. Se o mesmo item mudou nos dois lados, nada é sobrescrito: você escolhe qual fica.
+- Uma pasta vazia ou fora do ar nunca apaga seus hosts, e uma sincronização que excluiria muitos deles pergunta antes.
+- Sem **Compartilhar também senhas e chaves privadas**, cada pessoa usa o próprio login.
+- Todos que têm a senha podem ler e mudar tudo no cofre. Quando alguém sair da equipe, use **Trocar senha** e troque também as senhas e chaves nos servidores: a pessoa já as tinha.
+
 ## O que ainda não tem
 
-- Sincronização em nuvem, cofres de equipe e sessões compartilhadas: dependem de um servidor. O backup cifrado cobre a troca de computador.
+- Sessões de terminal compartilhadas e permissões diferentes para cada pessoa num cofre de equipe: dependem de um servidor.
 - Chaves em hardware (FIDO2) e biometria.
 - Importar do SecureCRT e de provedores de nuvem.
 - Linhas com hash (`|1|`) e certificados de host no known_hosts (hoje são ignorados).

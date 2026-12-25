@@ -5,6 +5,7 @@ use aes_gcm::{
 use argon2::{Algorithm, Argon2, Params, Version};
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 
 use crate::application::ports::VaultCipher;
 use crate::domain::{AppError, AppResult};
@@ -87,6 +88,66 @@ impl VaultCipher for PasswordCipher {
                 ))
             })
     }
+
+    fn new_key(&self) -> [u8; 32] {
+        rand::random()
+    }
+
+    fn seal_with(&self, key: &[u8; 32], name: &str, plain: &[u8]) -> AppResult<String> {
+        let nonce: [u8; 12] = rand::random();
+        let data = Aes256Gcm::new_from_slice(key)
+            .map_err(encoded)?
+            .encrypt(
+                &nonce.into(),
+                Payload {
+                    msg: plain,
+                    aad: name.as_bytes(),
+                },
+            )
+            .map_err(encoded)?;
+        let sealed = Sealed {
+            nonce: B64.encode(nonce),
+            data: B64.encode(data),
+        };
+        serde_json::to_string(&sealed)
+            .map(|s| s + "\n")
+            .map_err(AppError::storage)
+    }
+
+    fn open_with(&self, key: &[u8; 32], name: &str, sealed: &str) -> Option<Vec<u8>> {
+        let s: Sealed = serde_json::from_str(sealed).ok()?;
+        let nonce: [u8; 12] = B64.decode(s.nonce).ok()?.try_into().ok()?;
+        Aes256Gcm::new_from_slice(key)
+            .ok()?
+            .decrypt(
+                &nonce.into(),
+                Payload {
+                    msg: &B64.decode(s.data).ok()?,
+                    aad: name.as_bytes(),
+                },
+            )
+            .ok()
+    }
+
+    fn digest(&self, key: &[u8; 32], data: &[u8]) -> String {
+        let hash = Sha256::new()
+            .chain_update(b"kestrel-team")
+            .chain_update(key)
+            .chain_update(data)
+            .finalize();
+        hash.iter().map(|b| format!("{b:02x}")).collect()
+    }
+}
+
+fn encoded(e: impl ToString) -> AppError {
+    AppError::secret(e)
+}
+
+/// Um item do cofre de equipe: nonce e conteúdo cifrado, numa linha.
+#[derive(Serialize, Deserialize)]
+struct Sealed {
+    nonce: String,
+    data: String,
 }
 
 #[cfg(test)]

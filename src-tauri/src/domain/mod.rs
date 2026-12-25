@@ -9,6 +9,7 @@ pub mod known_host;
 pub mod session;
 pub mod sftp;
 pub mod snippet;
+pub mod team;
 pub mod tunnel;
 
 pub use error::{AppError, AppResult};
@@ -34,6 +35,7 @@ entity! {
     snippet::Snippet => id,
     keychain::KeyEntry => id,
     keychain::Identity => id,
+    team::Team => id,
     tunnel::Tunnel => id,
     activity::LogEntry => id,
     activity::WorkspaceTemplate => id,

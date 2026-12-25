@@ -59,6 +59,16 @@ pub enum AppError {
         with_password: bool,
     },
 
+    /// A senha do cofre de equipe mudou: a chave guardada aqui não serve mais.
+    #[error(
+        "{} \"{name}\"",
+        crate::i18n::tr(
+            "Digite a senha nova do cofre de equipe",
+            "Enter the new password of the team vault"
+        )
+    )]
+    TeamLocked { team_id: String, name: String },
+
     #[error("{}", crate::i18n::tr("Cancelado", "Canceled"))]
     Cancelled,
 

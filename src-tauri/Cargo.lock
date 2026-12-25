@@ -2474,6 +2474,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serial2",
+ "sha2",
  "sys-locale",
  "tauri",
  "tauri-build",

@@ -11,6 +11,7 @@ use crate::domain::{
     known_host::{HostKey, KnownHost},
     session::{PtySize, SessionEnded},
     sftp::RemoteEntry,
+    team::TeamLocation,
     tunnel::Tunnel,
     AppResult, Entity,
 };
@@ -50,6 +51,9 @@ pub mod secret_key {
     }
     pub fn identity(id: &str) -> String {
         format!("identity:{id}")
+    }
+    pub fn team(id: &str) -> String {
+        format!("team:{id}")
     }
 }
 
@@ -261,8 +265,42 @@ pub trait RecordingStore: Send + Sync {
     fn delete(&self, id: &str) -> AppResult<()>;
 }
 
-/// Cifra o backup com uma senha escolhida pelo usuário.
+/// Cifra o backup com uma senha escolhida pelo usuário, e o cofre de equipe com uma chave.
 pub trait VaultCipher: Send + Sync {
     fn seal(&self, password: &str, plain: &[u8]) -> AppResult<String>;
     fn open(&self, password: &str, sealed: &str) -> AppResult<Vec<u8>>;
+
+    fn new_key(&self) -> [u8; 32];
+    /// `name` fica preso ao conteúdo: um arquivo trocado de nome não abre.
+    fn seal_with(&self, key: &[u8; 32], name: &str, plain: &[u8]) -> AppResult<String>;
+    /// `None` quando a chave não é esta ou o arquivo foi alterado.
+    fn open_with(&self, key: &[u8; 32], name: &str, sealed: &str) -> Option<Vec<u8>>;
+    /// Resumo que só quem tem a chave sabe calcular.
+    fn digest(&self, key: &[u8; 32], data: &[u8]) -> String;
+}
+
+/// Arquivos de um cofre de equipe: caminho relativo e conteúdo.
+pub type TeamFiles = std::collections::BTreeMap<String, String>;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pushed {
+    Done,
+    /// Alguém gravou no meio: leia de novo e refaça.
+    Raced,
+}
+
+/// Leva e traz os arquivos de um cofre de equipe, já cifrados.
+pub trait TeamStore: Send + Sync {
+    /// O que há lá agora.
+    fn pull(&self, team_id: &str, location: &TeamLocation) -> AppResult<TeamFiles>;
+    /// Grava os arquivos de `changes`, se nada mudou desde o `pull` que devolveu `seen`.
+    fn push(
+        &self,
+        team_id: &str,
+        location: &TeamLocation,
+        seen: &TeamFiles,
+        changes: &TeamFiles,
+    ) -> AppResult<Pushed>;
+    /// Apaga a cópia de trabalho deste computador, e nada além dela.
+    fn forget(&self, team_id: &str) -> AppResult<()>;
 }

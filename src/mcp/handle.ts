@@ -2,7 +2,8 @@
 import { undoLast, type Handler } from "./bridge";
 import { fileTools } from "./files";
 import { hostTools } from "./hosts";
+import { teamTools } from "./teams";
 import { terminalTools } from "./terminals";
 import { vaultTools } from "./vault";
 
-export const handlers: Record<string, Handler> = { ...hostTools, ...terminalTools, ...fileTools, ...vaultTools, undo: undoLast };
+export const handlers: Record<string, Handler> = { ...hostTools, ...terminalTools, ...fileTools, ...vaultTools, ...teamTools, undo: undoLast };

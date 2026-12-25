@@ -29,6 +29,7 @@ The interface follows the system language: Portuguese or English.
 - **Import** from `~/.ssh/config`, CSV, PuTTY and MobaXterm.
 - **Keychain**: generate (Ed25519, ECDSA, RSA), import (OpenSSH, PEM, PuTTY), install on a host and export keys.
 - **Encrypted backup** with everything in it, to move to another computer.
+- **Team vaults without a server**: share a group of hosts, with their passwords and keys if you want, through a private Git repository or a shared folder.
 
 **Work**
 
@@ -80,7 +81,7 @@ The tool names and their replies to Claude are always in English. The code is in
 | SSH | [`russh`](https://crates.io/crates/russh) 0.66 | Asynchronous SSH client in pure Rust (no libssh2/OpenSSL in C), actively maintained, runs on the Tokio runtime Tauri already uses. |
 | SFTP | [`russh-sftp`](https://crates.io/crates/russh-sftp) | Speaks SFTP over a russh channel, so it reuses the tab's connection. |
 | Local terminal and serial | `portable-pty` and `serial2` | Cover all three systems without custom code for each platform. |
-| Backup | `argon2` + `aes-gcm` | Key derived from the password, encrypted and authenticated content. |
+| Backup and team vaults | `argon2` + `aes-gcm` | Key derived from the password, encrypted and authenticated content. |
 | Secrets | [`keyring`](https://crates.io/crates/keyring) 4 | One API for the native vaults of all three systems. |
 | Terminal | xterm.js 6 + fit, search and web-links addons | The same terminal engine as VS Code. |
 | UI | React 19 + TypeScript + Zustand | Simple, typed state without boilerplate. |
@@ -131,8 +132,8 @@ Text version, for reading in a terminal:
 | Folder | Role | Depends on |
 | --- | --- | --- |
 | `domain/` | Pure types and rules: `Host` and its validation, `AuthMethod`, `AppError`, `known_host::verify` (decides *trusted / unknown / changed*), sorting of remote files. All testable without I/O. | nothing |
-| `application/` | Use cases: `HostService` (CRUD; the secret goes to the vault and is deleted along with the host), `ConnectionService` (resolves group, jumps and credentials, then connects), `SessionService` (live sessions), `TransferService`, `TunnelService`, `KeychainService`, `LogService`, `BackupService` and the importers in `import/`. `ports.rs` holds the traits that the infrastructure implements. | `domain` |
-| `infrastructure/` | Adapters: `ssh/` (russh: connection, jumps, proxy, agent, tunnels, shell and SFTP), `terminal/` (local, serial, Telnet), `vault_cipher.rs` (backup), `secrets/` (keyring), `persistence/` (JSON collections with atomic writes), `known_hosts_file.rs` (OpenSSH format). | `domain`, `application::ports` |
+| `application/` | Use cases: `HostService` (CRUD; the secret goes to the vault and is deleted along with the host), `ConnectionService` (resolves group, jumps and credentials, then connects), `SessionService` (live sessions), `TransferService`, `TunnelService`, `KeychainService`, `LogService`, `BackupService`, `TeamService` (team vaults) and the importers in `import/`. `ports.rs` holds the traits that the infrastructure implements. | `domain` |
+| `infrastructure/` | Adapters: `ssh/` (russh: connection, jumps, proxy, agent, tunnels, shell and SFTP), `terminal/` (local, serial, Telnet), `vault_cipher.rs` (backup and team vaults), `team_files.rs` (the folder or Git repository of a vault), `secrets/` (keyring), `persistence/` (JSON collections with atomic writes), `known_hosts_file.rs` (OpenSSH format). | `domain`, `application::ports` |
 | `commands/` | Thin `#[tauri::command]` commands: they convert types and errors, with no business rules. `sessions.rs` implements the `SessionSink` port with a `tauri::ipc::Channel`. | `application` |
 | `state.rs` | Composition root: the only place that knows the concrete implementations and injects them into the services. | everything |
 
@@ -181,7 +182,7 @@ Details that matter:
 
 ## Security
 
-- No password, passphrase or keychain key on disk: only in the system vault, under the `dev.kestrel.ssh` service. The exception is the backup, encrypted with the password you choose.
+- No password, passphrase or keychain key on disk: only in the system vault, under the `dev.kestrel.ssh` service. The exceptions are the backup and the team vaults, encrypted with the password you choose.
 - Terminal recording is off by default: the output is stored on disk unencrypted and may contain secrets.
 - Forwarding the ssh-agent lets whoever administers the server use your keys while you are connected. It is off by default.
 - The app has its own known_hosts, in the OpenSSH format, and doesn't touch your `~/.ssh/known_hosts`.
@@ -260,9 +261,19 @@ cargo test --test ssh_integration -- --nocapture
 
 `KESTREL_IT_INTERACTIVE_PORT` is optional: an sshd port that only accepts interactive mode.
 
+## Team vaults
+
+In **Settings → Team vaults**, choose a group, a password and where the vault goes: a private Git repository (Kestrel uses the Git login of your computer) or a folder that everyone sees, such as a network share, Syncthing or Nextcloud. The others choose **Join a vault** and type the same password.
+
+- Everything is encrypted before it leaves your computer, one file per item. Whoever stores the files sees how many items there are and when they changed, not the names of hosts or what is in them.
+- Vaults sync when the app opens, every five minutes and with **Sync**. If the same item changed on both sides, nothing is overwritten: you choose which one stays.
+- An empty or missing folder never deletes your hosts, and a sync that would delete many of them asks first.
+- Without **Share passwords and private keys too**, each person uses their own login.
+- Everyone who has the password can read and change everything in the vault. When someone leaves the team, use **Change password**, and also change the passwords and keys on the servers: that person already had them.
+
 ## Not available yet
 
-- Cloud sync, team vaults and shared sessions: they depend on a server. The encrypted backup covers moving to another computer.
+- Shared terminal sessions, and different permissions for each person in a team vault: they depend on a server.
 - Hardware keys (FIDO2) and biometrics.
 - Importing from SecureCRT and cloud providers.
 - Hashed lines (`|1|`) and host certificates in known_hosts (currently ignored).
