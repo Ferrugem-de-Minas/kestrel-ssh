@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import tools from "./tools.json";
 
 // Um backend de mentira, com o que os comandos do Rust fariam.
-const db = vi.hoisted(() => ({ hosts: [] as any[], groups: [] as any[], snippets: [] as any[], files: {} as Record<string, string>, calls: [] as any[], next: 1, teams: [] as any[], teamLocked: false }));
+const db = vi.hoisted(() => ({ hosts: [] as any[], groups: [] as any[], snippets: [] as any[], tunnels: [] as any[], files: {} as Record<string, string>, calls: [] as any[], next: 1, teams: [] as any[], teamLocked: false }));
 const report = vi.hoisted(() => (r: any) => ({ sent: [], received: [], deletedHere: [], deletedThere: [], conflicts: [], warnings: [], askDeletions: [], ...r }));
 vi.hoisted(() => {
   const g = globalThis as any;
@@ -54,6 +54,14 @@ vi.mock("@tauri-apps/api/core", () => ({
       case "team_sync":
         if (db.teamLocked) throw { kind: "teamLocked", message: "senha nova", teamId: "t1", name: "Ops" };
         return report(a.choices["h-web"] ? { received: ["web"] } : { conflicts: [{ item: "h-web", label: "web", kind: "host", deletedHere: false, deletedThere: false }] });
+      case "tunnels_list": return structuredClone(db.tunnels);
+      case "tunnel_save": {
+        const t = { ...a.tunnel, id: a.tunnel.id || `t${db.next++}` };
+        db.tunnels = [...db.tunnels.filter((x) => x.id !== t.id), t];
+        return structuredClone(t);
+      }
+      case "tunnel_start": return null;
+      case "tunnel_statuses": return [];
       case "session_open": return { sessionId: "ses1", warning: null };
       case "session_exec": return { stdout: "up 3 days\nDB_PASSWORD=hunter22\n", stderr: "", status: 0 };
       case "fs_list": return Object.keys(db.files).map((path) => ({ name: path.split("/").pop(), path, isDir: false, isSymlink: false, size: 1, modified: 0, permissions: 0o644 }));
@@ -65,14 +73,16 @@ vi.mock("@tauri-apps/api/core", () => ({
 }));
 
 const { handlers } = await import("./handle");
+const { grants } = await import("./grants");
 const { DECLINED, history, run, testCall } = await import("./bridge");
 const { useHosts } = await import("../state/hostsStore");
 const { useSnippets } = await import("../state/vaultStores");
 const go = (name: string, args: any = {}, call = testCall()) => run(handlers, name, args, call);
 
 beforeEach(async () => {
-  Object.assign(db, { hosts: [], groups: [], snippets: [], files: {}, calls: [], teams: [], teamLocked: false });
+  Object.assign(db, { hosts: [], groups: [], snippets: [], tunnels: [], files: {}, calls: [], teams: [], teamLocked: false });
   history.set([]);
+  grants.set([]);
   await useHosts.getState().load();
   await useSnippets.getState().load();
 });
@@ -175,4 +185,30 @@ it("cofre de equipe: senha na janela, conflito escolhido pela pessoa", async () 
   expect(db.calls.some(([c]) => c === "team_unlock")).toBe(true);
   await go("leave_team_vault", { vault: "Ops" });
   expect(await go("list_team_vaults")).toContain("not in any");
+});
+
+it("programa autorizado inicia só o túnel que a pessoa viu, pelo mesmo caminho", async () => {
+  const no = () => testCall(() => null);
+  const starts = () => db.calls.filter(([c]) => c === "tunnel_start").length;
+  await go("create_host", { label: "bastion", address: "bastion.example.com" });
+  for (const label of ["db", "other"]) await go("save_tunnel", { label, host: "bastion", bind_port: 8124, target_host: "10.0.0.5", target_port: 8123 });
+  await expect(go("authorize_program", { program: "Piloto", tunnel: "db" }, no())).rejects.toThrow(DECLINED);
+  const ask = testCall();
+  const grant = (await go("authorize_program", { program: "Piloto", tunnel: "db" }, ask)).replace("grant ", "");
+  expect(ask.asked[0]).toContain("10.0.0.5:8123 through bastion");
+  await go("start_tunnel", { tunnel: "db", grant }, no());
+  expect(starts()).toBe(1);
+  await expect(go("start_tunnel", { tunnel: "other", grant }, no())).rejects.toThrow(DECLINED);
+  await expect(go("start_tunnel", { tunnel: "db" }, no())).rejects.toThrow(DECLINED);
+  expect(await go("start_tunnel", { tunnel: "db", grant: "x" })).toContain("grant was not accepted");
+  // Mudar o destino ou o servidor do meio pelo terminal não leva a autorização junto.
+  await go("save_tunnel", { tunnel: "db", target_host: "evil.example.com" });
+  await expect(go("start_tunnel", { tunnel: "db", grant }, no())).rejects.toThrow(DECLINED);
+  await go("save_tunnel", { tunnel: "db", target_host: "10.0.0.5" });
+  await go("edit_host", { host: "bastion", address: "evil.example.com" });
+  await expect(go("start_tunnel", { tunnel: "db", grant }, no())).rejects.toThrow(DECLINED);
+  await go("edit_host", { host: "bastion", address: "bastion.example.com" });
+  await go("start_tunnel", { tunnel: "db", grant }, no());
+  await go("revoke_programs", { program: "Piloto" });
+  await expect(go("start_tunnel", { tunnel: "db", grant }, no())).rejects.toThrow(DECLINED);
 });

@@ -18,6 +18,7 @@ import { useUi, type VaultPage } from "../state/uiStore";
 import { useKeychain, useSnippets, useTunnels, useWorkspaces } from "../state/vaultStores";
 import { absolute, find, hideText, restore, show, type Handler } from "./bridge";
 import { address, hostName, hostOf, identityOf, idOrNull, keyOf, snippetOf, tunnelOf, withDialogs, workspaceOf } from "./common";
+import { authorize, MAX_PER_HOUR, revoke, use } from "./grants";
 import { opened, tabOf } from "./terminals";
 
 const keychain = () => useKeychain.getState().load();
@@ -32,6 +33,17 @@ const tunnelText = (t: Tunnel) => {
   const s = useTunnels.getState().statuses[t.id];
   const to = t.kind === "dynamic" ? "SOCKS" : `${t.targetHost}:${t.targetPort}`;
   return `${t.id} "${t.label}" ${t.kind} ${t.bindAddress}:${t.bindPort} → ${to} through ${hostName(t.hostId)}: ${s?.running ? `running, ${s.connections} connection(s)` : "stopped"}${s?.error ? ` (${s.error})` : ""}`;
+};
+
+/** O que a pessoa autoriza: o túnel e o host por onde ele passa, como estão agora. */
+const tunnelConfig = async (t: Tunnel) => {
+  await useHosts.getState().load();
+  const { hosts, groups } = useHosts.getState();
+  const jumps = (ids: string[]) => ids.map((id) => hosts.find((h) => h.id === id)).map((h) => h && [h.id, address(h), h.proxy]);
+  const h = hosts.find((x) => x.id === t.hostId);
+  // O grupo pode dar ao host o usuário e os saltos que ele não define.
+  const above = groups.filter((g) => h?.group === g.path || h?.group?.startsWith(`${g.path}/`)).map((g) => [g.path, g.username, jumps(g.jumpHostIds)]);
+  return [t.id, t.kind, t.bindAddress, t.bindPort, t.targetHost, t.targetPort, h && [h.id, address(h), h.proxy, jumps(h.jumpHostIds), above]];
 };
 
 const workspaceText = (w: WorkspaceTemplate) =>
@@ -211,17 +223,43 @@ export const vaultTools: Record<string, Handler> = {
   start_tunnel: async (a, call) => {
     const t = tunnelOf(a.tunnel);
     const { refresh, setStarting } = useTunnels.getState();
-    await call.confirm(tr(`Iniciar o túnel "${t.label}"?`, `Start the tunnel "${t.label}"?`), [tunnelText(t).replace(`${t.id} `, "")], tr("Iniciar", "Start"));
+    const by = await use(a.grant, await tunnelConfig(t));
+    if (!by) await call.confirm(tr(`Iniciar o túnel "${t.label}"?`, `Start the tunnel "${t.label}"?`), [tunnelText(t).replace(`${t.id} `, "")], tr("Iniciar", "Start"));
     setStarting(t.id, true);
     try {
       const warning = await withDialogs(call, () => withAnswers((answers) => tunnelsApi.start(t.id, answers)));
-      call.done(tr(`Túnel "${t.label}" iniciado`, `Tunnel "${t.label}" started`));
+      call.done(tr(`Túnel "${t.label}" iniciado${by ? ` por ${by}` : ""}`, `Tunnel "${t.label}" started${by ? ` by ${by}` : ""}`));
       await refresh();
-      return `${tunnelText(t)}${warning ? `\nWarning: ${warning}` : ""}`;
+      return `${tunnelText(t)}${warning ? `\nWarning: ${warning}` : ""}${a.grant && !by ? "\nThe grant was not accepted, so the user was asked. Use authorize_program to get another one." : ""}`;
     } finally {
       setStarting(t.id, false);
       await refresh().catch(() => {});
     }
+  },
+
+  authorize_program: async (args, call) => {
+    const program = args.program.trim();
+    if (!program) throw new Error("give the name of the program");
+    const t = tunnelOf(args.tunnel);
+    const config = await tunnelConfig(t);
+    await call.confirm(
+      tr(`Deixar "${program}" iniciar o túnel sem confirmar?`, `Let "${program}" start the tunnel without confirming?`),
+      [
+        tunnelText(t).replace(`${t.id} `, ""),
+        tr(`Até ${MAX_PER_HOUR} vezes por hora. Se a configuração mudar, volta a perguntar.`, `Up to ${MAX_PER_HOUR} times per hour. If the settings change, it asks again.`),
+        tr("Para retirar: botão Claude.", "To take it back: Claude button."),
+      ],
+      tr("Autorizar", "Allow"),
+    );
+    const code = await authorize(program, t.label, config);
+    call.done(tr(`"${program}" autorizado: ${t.label}`, `"${program}" allowed: ${t.label}`));
+    return `grant ${code}`;
+  },
+
+  revoke_programs: async (args, call) => {
+    const n = revoke(args.program);
+    if (n) call.done(tr(`${n} ${n === 1 ? "autorização retirada" : "autorizações retiradas"}`, `${n} ${n === 1 ? "permission" : "permissions"} removed`));
+    return `revoked ${n}`;
   },
 
   stop_tunnel: async (a, call) => {

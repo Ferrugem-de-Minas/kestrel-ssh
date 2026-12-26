@@ -1611,6 +1611,10 @@
         "tunnel": {
           "type": "string",
           "description": "Id or label."
+        },
+        "grant": {
+          "type": "string",
+          "description": "Only for programs: the code from authorize_program, which skips the confirmation. Never ask the user for it."
         }
       },
       "required": [
@@ -1622,6 +1626,52 @@
       "readOnlyHint": false,
       "destructiveHint": true,
       "openWorldHint": true
+    }
+  },
+  {
+    "name": "authorize_program",
+    "description": "For another program of the user, not for a conversation: asks to start one tunnel without confirming each time. The user confirms in the Kestrel window. Changing the tunnel afterwards cancels it. Returns \"grant <code>\", which the program keeps secret and passes to start_tunnel.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "program": {
+          "type": "string",
+          "description": "Name of the program. Asking again with the same name replaces the previous grant."
+        },
+        "tunnel": {
+          "type": "string",
+          "description": "Id or label of the tunnel."
+        }
+      },
+      "required": [
+        "program",
+        "tunnel"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "revoke_programs",
+    "description": "Takes back the permission to skip the confirmation, from one program or from all.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "program": {
+          "type": "string",
+          "description": "Name of the program. Without it, all of them."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
     }
   },
   {

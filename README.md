@@ -63,6 +63,8 @@ command. Then just ask: "see which of the production hosts are low on disk and o
   known hosts, logs, backup and preferences.
 - **Waits for your confirmation in the Kestrel window:** running commands, typing in a terminal, changing or deleting
   remote files, starting and stopping tunnels, and deleting. It shows the exact command and the host.
+- **Allow one of your programs:** another program can ask to start one tunnel without confirming each time. You confirm once,
+  for that tunnel as it is, and take it back any time in the **Claude** button.
 - **You type passwords in the app window**, never in the conversation.
 - The **Claude** button shows what was done, with **Undo** for the whole request. What you changed afterwards stays
   as you left it. The history disappears when the app closes.

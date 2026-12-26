@@ -63,6 +63,8 @@ só pedir: "veja quais hosts de produção estão com pouco disco e abra um term
   túneis, hosts conhecidos, logs, backup e preferências.
 - **Espera a sua confirmação na janela do Kestrel:** rodar comandos, digitar num terminal, mudar ou apagar
   arquivos remotos, ligar e desligar túneis e excluir. Ela mostra o comando exato e o host.
+- **Autorizar um programa seu:** outro programa pode pedir para iniciar um túnel sem confirmar cada vez. Você confirma uma vez,
+  para aquele túnel como está, e retira quando quiser no botão **Claude**.
 - **Senhas são digitadas na janela do app**, nunca na conversa.
 - O botão **Claude** mostra o que foi feito, com **Desfazer** para o pedido inteiro. O que você mudou depois fica
   como você deixou. O histórico some quando o app fecha.
